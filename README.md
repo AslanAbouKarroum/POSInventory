@@ -66,12 +66,12 @@ This repo already includes [`vercel.json`](./vercel.json) and [`api/index.js`](.
 1. Push this project to a GitHub repository.
 2. Go to [vercel.com](https://vercel.com) → **Add New Project** → import your repo.
 3. Under **Environment Variables**, add:
-   - `NODE_ENV` = `production`
    - `SUPABASE_URL` = your Supabase Project URL
    - `SUPABASE_SERVICE_ROLE_KEY` = your Supabase `service_role` key
    - `SUPABASE_STORAGE_BUCKET` = `item-images`
    - `ADMIN_USERNAME` = your initial admin username
    - `ADMIN_PASSWORD` = your initial strong admin password
+   *(Vercel sets `NODE_ENV=production` automatically at runtime.)*
 4. Click **Deploy**.
    - Share `https://your-app.vercel.app/` with clients.
    - Manage inventory at `https://your-app.vercel.app/admin`.
