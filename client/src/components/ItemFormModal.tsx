@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react';
-import { ImagePlus, Loader2, Trash2, Upload, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent } from 'react';
+import { Check, ChevronDown, ImagePlus, Loader2, Plus, Trash2, Upload, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { compressImageFile } from '../lib/image';
 import type { AdminItem, StoreSettings } from '../types';
@@ -15,6 +15,8 @@ interface ItemFormModalProps {
   onClose: () => void;
 }
 
+const BASE_CURRENCIES = ['$', 'LBP', 'ل.ل', 'EUR', 'SAR', 'AED'];
+
 export function ItemFormModal({
   open,
   editingItem,
@@ -27,9 +29,14 @@ export function ItemFormModal({
 }: ItemFormModalProps) {
   const { t } = useLanguage();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const categoryDropdownRef = useRef<HTMLDivElement | null>(null);
 
   const [name, setName] = useState('');
   const [category, setCategory] = useState('');
+  const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
+  const [capacity, setCapacity] = useState('');
+  const [itemCurrency, setItemCurrency] = useState(settings.currencySymbol || '$');
+  const [boxCurrency, setBoxCurrency] = useState(settings.currencySymbol || '$');
   const [pricePerItem, setPricePerItem] = useState('');
   const [pricePerBox, setPricePerBox] = useState('');
   const [description, setDescription] = useState('');
@@ -41,10 +48,21 @@ export function ItemFormModal({
   const [isDragging, setIsDragging] = useState(false);
   const [optimizing, setOptimizing] = useState(false);
 
+  const currencyPresets = useMemo(() => {
+    const storeDefault = (settings.currencySymbol || '$').trim();
+    const list = storeDefault ? [storeDefault, ...BASE_CURRENCIES] : [...BASE_CURRENCIES];
+    return Array.from(new Set(list));
+  }, [settings.currencySymbol]);
+
   useEffect(() => {
     if (!open) return;
     setName(editingItem?.name ?? '');
     setCategory(editingItem?.category ?? '');
+    setCategoryDropdownOpen(false);
+    setCapacity(editingItem?.capacity ?? '');
+    const defaultCur = settings.currencySymbol || '$';
+    setItemCurrency(editingItem?.itemCurrency || editingItem?.currency || defaultCur);
+    setBoxCurrency(editingItem?.boxCurrency || editingItem?.currency || defaultCur);
     setPricePerItem(
       editingItem?.pricePerItem !== null && editingItem?.pricePerItem !== undefined
         ? String(editingItem.pricePerItem)
@@ -62,7 +80,7 @@ export function ItemFormModal({
     setRemoveImage(false);
     setIsDragging(false);
     setOptimizing(false);
-  }, [open, editingItem]);
+  }, [open, editingItem, settings.currencySymbol]);
 
   useEffect(() => {
     return () => {
@@ -81,7 +99,36 @@ export function ItemFormModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, saving, onClose]);
 
+  useEffect(() => {
+    if (!categoryDropdownOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        categoryDropdownRef.current &&
+        !categoryDropdownRef.current.contains(e.target as Node)
+      ) {
+        setCategoryDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [categoryDropdownOpen]);
+
+  const filteredCategories = useMemo(() => {
+    const q = category.trim().toLowerCase();
+    if (!q) return categories;
+    return categories.filter((cat) => cat.toLowerCase().includes(q));
+  }, [categories, category]);
+
+  const isExactExistingCategory = useMemo(() => {
+    const q = category.trim().toLowerCase();
+    if (!q) return true;
+    return categories.some((cat) => cat.toLowerCase() === q);
+  }, [categories, category]);
+
   if (!open) return null;
+
+  const activeItemCurrency = itemCurrency.trim() || settings.currencySymbol || '$';
+  const activeBoxCurrency = boxCurrency.trim() || settings.currencySymbol || '$';
 
   const handleFileSelected = async (file: File | null | undefined) => {
     if (!file) return;
@@ -126,6 +173,9 @@ export function ItemFormModal({
     const formData = new FormData();
     formData.append('name', name);
     formData.append('category', category);
+    formData.append('capacity', capacity);
+    formData.append('itemCurrency', activeItemCurrency);
+    formData.append('boxCurrency', activeBoxCurrency);
     formData.append('pricePerItem', pricePerItem);
     formData.append('pricePerBox', pricePerBox);
     formData.append('description', description);
@@ -255,27 +305,49 @@ export function ItemFormModal({
               )}
             </div>
 
-            {/* Name & Category */}
+            {/* Name */}
+            <div>
+              <div className="mb-1 flex items-center justify-between">
+                <label htmlFor="item-name" className="text-xs font-semibold text-slate-700">
+                  {t.fieldName}
+                </label>
+                <span className="text-[11px] text-slate-400">{t.optional}</span>
+              </div>
+              <input
+                id="item-name"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={t.fieldNamePlaceholder}
+                maxLength={160}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+              />
+            </div>
+
+            {/* Capacity & Category */}
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <div>
                 <div className="mb-1 flex items-center justify-between">
-                  <label htmlFor="item-name" className="text-xs font-semibold text-slate-700">
-                    {t.fieldName}
+                  <label
+                    htmlFor="item-capacity"
+                    className="text-xs font-semibold text-slate-700"
+                  >
+                    {t.fieldCapacity}
                   </label>
                   <span className="text-[11px] text-slate-400">{t.optional}</span>
                 </div>
                 <input
-                  id="item-name"
+                  id="item-capacity"
                   type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder={t.fieldNamePlaceholder}
-                  maxLength={160}
+                  value={capacity}
+                  onChange={(e) => setCapacity(e.target.value)}
+                  placeholder={t.fieldCapacityPlaceholder}
+                  maxLength={80}
                   className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                 />
               </div>
 
-              <div>
+              <div ref={categoryDropdownRef} className="relative">
                 <div className="mb-1 flex items-center justify-between">
                   <label
                     htmlFor="item-category"
@@ -285,36 +357,110 @@ export function ItemFormModal({
                   </label>
                   <span className="text-[11px] text-slate-400">{t.optional}</span>
                 </div>
-                <input
-                  id="item-category"
-                  type="text"
-                  list="catalog-categories-list"
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  placeholder={t.fieldCategoryPlaceholder}
-                  maxLength={80}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                />
-                <datalist id="catalog-categories-list">
-                  {categories.map((cat) => (
-                    <option key={cat} value={cat} />
-                  ))}
-                </datalist>
+                <div className="relative">
+                  <input
+                    id="item-category"
+                    type="text"
+                    autoComplete="off"
+                    value={category}
+                    onFocus={() => setCategoryDropdownOpen(true)}
+                    onChange={(e) => {
+                      setCategory(e.target.value);
+                      setCategoryDropdownOpen(true);
+                    }}
+                    placeholder={t.fieldCategoryPlaceholder}
+                    maxLength={80}
+                    className="w-full rounded-xl border border-slate-200 bg-white py-2.5 ps-3.5 pe-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  />
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    onClick={() => setCategoryDropdownOpen((prev) => !prev)}
+                    className="absolute end-2 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                    aria-label={t.fieldCategory}
+                  >
+                    <ChevronDown
+                      className={`h-4 w-4 transition-transform ${
+                        categoryDropdownOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {categoryDropdownOpen && (
+                  <div className="absolute z-30 mt-1.5 max-h-52 w-full overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
+                    {filteredCategories.length > 0 && (
+                      <>
+                        <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          {t.savedCategoriesHeading}
+                        </div>
+                        {filteredCategories.map((cat) => {
+                          const isSelected =
+                            category.trim().toLowerCase() === cat.toLowerCase();
+                          return (
+                            <button
+                              key={cat}
+                              type="button"
+                              onClick={() => {
+                                setCategory(cat);
+                                setCategoryDropdownOpen(false);
+                              }}
+                              className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-start text-xs font-semibold transition ${
+                                isSelected
+                                  ? 'bg-emerald-50 text-emerald-800'
+                                  : 'text-slate-700 hover:bg-slate-50'
+                              }`}
+                            >
+                              <span className="truncate">{cat}</span>
+                              {isSelected && (
+                                <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </>
+                    )}
+
+                    {category.trim() && !isExactExistingCategory && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCategory(category.trim());
+                          setCategoryDropdownOpen(false);
+                        }}
+                        className="mt-0.5 flex w-full items-center gap-1.5 rounded-xl bg-emerald-50/70 px-3 py-2 text-start text-xs font-bold text-emerald-800 transition hover:bg-emerald-100/80"
+                      >
+                        <Plus className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">
+                          {t.addNewCategoryOption(category.trim())}
+                        </span>
+                      </button>
+                    )}
+
+                    {categories.length === 0 && !category.trim() && (
+                      <div className="px-3 py-2.5 text-xs text-slate-400">
+                        {t.noSavedCategoriesYet}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
-            {/* Prices (Per 1 Item / Per 1 Box) */}
+            {/* Pricing Section: Separate Optional Currency for Item (Pcs) & Box */}
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-              <div>
-                <div className="mb-1 flex items-center justify-between">
+              {/* Per 1 Item Price + Currency */}
+              <div className="space-y-2.5 rounded-2xl border border-slate-200/90 bg-slate-50/70 p-3.5">
+                <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="price-item"
-                    className="text-xs font-semibold text-slate-700"
+                    className="text-xs font-bold text-slate-800"
                   >
-                    {t.fieldPriceItem} ({settings.currencySymbol})
+                    {t.fieldPriceItem} ({activeItemCurrency})
                   </label>
                   <span className="text-[11px] text-slate-400">{t.optional}</span>
                 </div>
+
                 <input
                   id="price-item"
                   type="number"
@@ -325,20 +471,52 @@ export function ItemFormModal({
                   value={pricePerItem}
                   onChange={(e) => setPricePerItem(e.target.value)}
                   placeholder={t.pricePlaceholder}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                 />
+
+                <div className="flex flex-wrap items-center gap-1">
+                  {currencyPresets.map((preset) => {
+                    const selected = activeItemCurrency === preset;
+                    return (
+                      <button
+                        key={`item-${preset}`}
+                        type="button"
+                        onClick={() => setItemCurrency(preset)}
+                        className={`rounded-lg px-2 py-1 text-[11px] font-bold transition ${
+                          selected
+                            ? 'bg-slate-900 text-white shadow-2xs'
+                            : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900'
+                        }`}
+                      >
+                        {preset}
+                      </button>
+                    );
+                  })}
+                  <input
+                    type="text"
+                    dir="ltr"
+                    maxLength={16}
+                    value={itemCurrency}
+                    onChange={(e) => setItemCurrency(e.target.value)}
+                    placeholder={t.currencyCustomPlaceholder}
+                    aria-label={`${t.fieldPriceItem} ${t.fieldItemCurrency}`}
+                    className="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
               </div>
 
-              <div>
-                <div className="mb-1 flex items-center justify-between">
+              {/* Per 1 Box Price + Currency */}
+              <div className="space-y-2.5 rounded-2xl border border-emerald-200/80 bg-emerald-50/40 p-3.5">
+                <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor="price-box"
-                    className="text-xs font-semibold text-slate-700"
+                    className="text-xs font-bold text-emerald-950"
                   >
-                    {t.fieldPriceBox} ({settings.currencySymbol})
+                    {t.fieldPriceBox} ({activeBoxCurrency})
                   </label>
-                  <span className="text-[11px] text-slate-400">{t.optional}</span>
+                  <span className="text-[11px] text-emerald-700/70">{t.optional}</span>
                 </div>
+
                 <input
                   id="price-box"
                   type="number"
@@ -349,8 +527,38 @@ export function ItemFormModal({
                   value={pricePerBox}
                   onChange={(e) => setPricePerBox(e.target.value)}
                   placeholder={t.pricePlaceholder}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  className="w-full rounded-xl border border-emerald-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                 />
+
+                <div className="flex flex-wrap items-center gap-1">
+                  {currencyPresets.map((preset) => {
+                    const selected = activeBoxCurrency === preset;
+                    return (
+                      <button
+                        key={`box-${preset}`}
+                        type="button"
+                        onClick={() => setBoxCurrency(preset)}
+                        className={`rounded-lg px-2 py-1 text-[11px] font-bold transition ${
+                          selected
+                            ? 'bg-emerald-600 text-white shadow-2xs'
+                            : 'border border-emerald-200/80 bg-white text-slate-600 hover:border-emerald-300 hover:text-emerald-800'
+                        }`}
+                      >
+                        {preset}
+                      </button>
+                    );
+                  })}
+                  <input
+                    type="text"
+                    dir="ltr"
+                    maxLength={16}
+                    value={boxCurrency}
+                    onChange={(e) => setBoxCurrency(e.target.value)}
+                    placeholder={t.currencyCustomPlaceholder}
+                    aria-label={`${t.fieldPriceBox} ${t.fieldItemCurrency}`}
+                    className="w-16 rounded-lg border border-emerald-200/80 bg-white px-2 py-1 text-[11px] font-semibold text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
               </div>
             </div>
 

@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
+  CheckCircle2,
+  ClipboardList,
+  Clock,
   Copy,
   Edit3,
   ExternalLink,
@@ -9,9 +12,13 @@ import {
   ImageOff,
   Link2,
   LogOut,
+  MessageCircle,
   Package,
   PackagePlus,
+  Phone,
   Plus,
+  RefreshCw,
+  Scale,
   Search,
   Settings,
   ShieldCheck,
@@ -22,12 +29,17 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { api } from '../lib/api';
-import { formatPrice } from '../lib/format';
+import { buildTelUrl, buildWhatsappUrl, formatPrice } from '../lib/format';
+import {
+  calculateTotalsByCurrency,
+  formatLineSubtotalText,
+  formatOrderQty,
+} from '../lib/order';
 import { LanguageToggle } from '../components/LanguageToggle';
 import { ItemFormModal } from '../components/ItemFormModal';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { Toast, type ToastMessage } from '../components/Toast';
-import type { AdminItem, AdminUser, StoreSettings } from '../types';
+import type { AdminItem, AdminUser, StoreOrder, StoreSettings } from '../types';
 
 const DEFAULT_SETTINGS: StoreSettings = {
   storeName: 'Our Catalog',
@@ -39,10 +51,16 @@ const DEFAULT_SETTINGS: StoreSettings = {
   whatsappNumber: '',
   phoneNumber: '',
   defaultLanguage: 'en',
+  enableOrders: true,
+  boxUnitLabel: 'Box',
+  boxUnitLabelAr: 'صندوق',
+  itemUnitLabel: 'Pcs',
+  itemUnitLabelAr: 'حبة',
 };
 
-type AdminTab = 'items' | 'settings';
+type AdminTab = 'items' | 'orders' | 'settings';
 type VisibilityFilter = 'all' | 'visible' | 'hidden';
+type OrderStatusFilter = 'all' | 'new' | 'completed';
 
 export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }) {
   const { lang, t } = useLanguage();
@@ -55,6 +73,11 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
   const [activeTab, setActiveTab] = useState<AdminTab>('items');
   const [items, setItems] = useState<AdminItem[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
+  const [orders, setOrders] = useState<StoreOrder[]>([]);
+  const [ordersFilter, setOrdersFilter] = useState<OrderStatusFilter>('all');
+  const [ordersRefreshing, setOrdersRefreshing] = useState(false);
+  const [deletingOrder, setDeletingOrder] = useState<StoreOrder | null>(null);
+  const [deleteOrderLoading, setDeleteOrderLoading] = useState(false);
   const [settings, setSettings] = useState<StoreSettings>(DEFAULT_SETTINGS);
   const [dataLoading, setDataLoading] = useState(false);
 
@@ -102,20 +125,60 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
   const loadDashboardData = useCallback(async () => {
     setDataLoading(true);
     try {
-      const [itemsRes, settingsRes] = await Promise.all([
+      const [itemsRes, settingsRes, ordersRes] = await Promise.all([
         api.getAdminItems(),
         api.getSettings(),
+        api.getAdminOrders(),
       ]);
       setItems(itemsRes.items);
       setCategories(itemsRes.categories);
       setSettings(settingsRes.settings);
       setSettingsForm(settingsRes.settings);
+      setOrders(ordersRes.orders);
     } catch (err) {
       showToast(err instanceof Error ? err.message : t.errorGeneric, 'error');
     } finally {
       setDataLoading(false);
     }
   }, [showToast, t.errorGeneric]);
+
+  const refreshOrders = async () => {
+    setOrdersRefreshing(true);
+    try {
+      const res = await api.getAdminOrders();
+      setOrders(res.orders);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : t.errorGeneric, 'error');
+    } finally {
+      setOrdersRefreshing(false);
+    }
+  };
+
+  const handleToggleOrderStatus = async (order: StoreOrder) => {
+    const nextStatus = order.status === 'completed' ? 'new' : 'completed';
+    try {
+      const res = await api.updateOrderStatus(order.id, nextStatus);
+      setOrders((prev) => prev.map((o) => (o.id === res.order.id ? res.order : o)));
+      showToast(t.orderUpdatedToast);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : t.errorGeneric, 'error');
+    }
+  };
+
+  const handleConfirmDeleteOrder = async () => {
+    if (!deletingOrder) return;
+    setDeleteOrderLoading(true);
+    try {
+      await api.deleteOrder(deletingOrder.id);
+      setOrders((prev) => prev.filter((o) => o.id !== deletingOrder.id));
+      setDeletingOrder(null);
+      showToast(t.orderDeletedToast);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : t.errorGeneric, 'error');
+    } finally {
+      setDeleteOrderLoading(false);
+    }
+  };
 
   useEffect(() => {
     api
@@ -279,6 +342,16 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
     };
   }, [items]);
 
+  const newOrdersCount = useMemo(
+    () => orders.filter((o) => o.status === 'new').length,
+    [orders]
+  );
+
+  const filteredOrders = useMemo(() => {
+    if (ordersFilter === 'all') return orders;
+    return orders.filter((o) => o.status === ordersFilter);
+  }, [orders, ordersFilter]);
+
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return items.filter((item) => {
@@ -286,7 +359,7 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
       if (visibilityFilter === 'hidden' && item.isVisible) return false;
       if (categoryFilter !== '__all__' && item.category !== categoryFilter) return false;
       if (!q) return true;
-      const haystack = [item.name, item.description, item.category]
+      const haystack = [item.name, item.capacity, item.description, item.category]
         .filter(Boolean)
         .join(' ')
         .toLowerCase();
@@ -376,6 +449,28 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
               {stats.total}
             </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('orders')}
+            className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-bold transition ${
+              activeTab === 'orders'
+                ? 'border-emerald-600 text-emerald-700'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <ClipboardList className="h-4 w-4" />
+            <span>{t.tabOrders}</span>
+            {newOrdersCount > 0 ? (
+              <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white">
+                {newOrdersCount}
+              </span>
+            ) : (
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
+                {orders.length}
+              </span>
+            )}
           </button>
 
           <button
@@ -566,8 +661,16 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
             {!dataLoading && filteredItems.length > 0 && (
               <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
                 {filteredItems.map((item) => {
-                  const itemPrice = formatPrice(item.pricePerItem, settings);
-                  const boxPrice = formatPrice(item.pricePerBox, settings);
+                  const itemPrice = formatPrice(
+                    item.pricePerItem,
+                    settings,
+                    item.itemCurrency || item.currency
+                  );
+                  const boxPrice = formatPrice(
+                    item.pricePerBox,
+                    settings,
+                    item.boxCurrency || item.currency
+                  );
 
                   return (
                     <div
@@ -612,6 +715,12 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
                             {item.category && (
                               <span className="truncate rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
                                 {item.category}
+                              </span>
+                            )}
+                            {item.capacity && (
+                              <span className="inline-flex items-center gap-1 truncate rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-800 ring-1 ring-sky-200/70">
+                                <Scale className="h-2.5 w-2.5 shrink-0" />
+                                <span>{item.capacity}</span>
                               </span>
                             )}
                           </div>
@@ -687,6 +796,240 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
                           </div>
                         </div>
                       </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ORDERS TAB */}
+        {activeTab === 'orders' && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="inline-flex rounded-xl bg-white p-1 shadow-2xs ring-1 ring-slate-200/80">
+                {(['all', 'new', 'completed'] as const).map((status) => (
+                  <button
+                    key={status}
+                    type="button"
+                    onClick={() => setOrdersFilter(status)}
+                    className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+                      ordersFilter === status
+                        ? 'bg-slate-900 text-white shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {status === 'all'
+                      ? `${t.ordersFilterAll} (${orders.length})`
+                      : status === 'new'
+                        ? `${t.ordersFilterNew} (${newOrdersCount})`
+                        : `${t.ordersFilterCompleted} (${orders.length - newOrdersCount})`}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                disabled={ordersRefreshing}
+                onClick={refreshOrders}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:opacity-50"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${ordersRefreshing ? 'animate-spin' : ''}`}
+                />
+                <span>{t.refreshOrders}</span>
+              </button>
+            </div>
+
+            {filteredOrders.length === 0 ? (
+              <div className="flex flex-col items-center rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
+                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+                  <ClipboardList className="h-7 w-7" />
+                </div>
+                <h2 className="text-lg font-bold text-slate-900">
+                  {t.noOrdersYetTitle}
+                </h2>
+                <p className="mt-1 max-w-sm text-sm text-slate-500">
+                  {t.noOrdersYetDesc}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {filteredOrders.map((order) => {
+                  const totals = calculateTotalsByCurrency(order.items, settings);
+                  const phoneHref = order.customerPhone
+                    ? buildTelUrl(order.customerPhone)
+                    : null;
+                  const waHref = order.customerPhone
+                    ? buildWhatsappUrl(order.customerPhone)
+                    : null;
+
+                  return (
+                    <div
+                      key={order.id}
+                      className={`rounded-2xl border bg-white p-5 shadow-2xs ${
+                        order.status === 'new'
+                          ? 'border-emerald-200/90'
+                          : 'border-slate-200/80 opacity-85'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3.5">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-xs font-bold text-slate-400">
+                              #{order.id}
+                            </span>
+                            <h3 className="text-base font-extrabold text-slate-900">
+                              {order.customerName}
+                            </h3>
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                order.status === 'new'
+                                  ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70'
+                                  : 'bg-slate-100 text-slate-600'
+                              }`}
+                            >
+                              {order.status === 'new' ? (
+                                <Clock className="h-3 w-3" />
+                              ) : (
+                                <CheckCircle2 className="h-3 w-3" />
+                              )}
+                              <span>
+                                {order.status === 'new'
+                                  ? t.orderStatusNew
+                                  : t.orderStatusCompleted}
+                              </span>
+                            </span>
+                          </div>
+
+                          <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                            <span dir="ltr">
+                              {new Date(order.createdAt).toLocaleString()}
+                            </span>
+                            {order.customerPhone && (
+                              <span dir="ltr" className="font-semibold text-slate-700">
+                                {order.customerPhone}
+                              </span>
+                            )}
+                            {phoneHref && (
+                              <a
+                                href={phoneHref}
+                                className="inline-flex items-center gap-1 font-semibold text-slate-700 hover:text-emerald-700"
+                              >
+                                <Phone className="h-3 w-3" />
+                                <span>{t.callUs}</span>
+                              </a>
+                            )}
+                            {waHref && (
+                              <a
+                                href={waHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:text-emerald-800"
+                              >
+                                <MessageCircle className="h-3 w-3" />
+                                <span>{t.whatsappOrder}</span>
+                              </a>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleOrderStatus(order)}
+                            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                              order.status === 'new'
+                                ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                            }`}
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <span>
+                              {order.status === 'new' ? t.markCompleted : t.markAsNew}
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setDeletingOrder(order)}
+                            title={t.delete}
+                            className="rounded-xl border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {order.customerNote && (
+                        <div className="mt-3 rounded-xl bg-amber-50/70 px-3.5 py-2 text-xs text-amber-900 ring-1 ring-amber-200/70">
+                          {order.customerNote}
+                        </div>
+                      )}
+
+                      <div className="mt-3 divide-y divide-slate-100">
+                        {order.items.map((line, idx) => {
+                          const qtyLabel = formatOrderQty(
+                            line.boxQty,
+                            line.itemQty,
+                            settings,
+                            lang
+                          );
+                          const formattedSub = formatLineSubtotalText(line, settings);
+
+                          return (
+                            <div
+                              key={`${line.itemId}-${idx}`}
+                              className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
+                            >
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-bold text-slate-900">
+                                  {line.name || `#${line.itemId}`}
+                                </span>
+                                {line.capacity && (
+                                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                                    {line.capacity}
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="flex items-center gap-3 text-xs">
+                                <span className="rounded-lg bg-emerald-50 px-2.5 py-1 font-bold text-emerald-900">
+                                  {qtyLabel}
+                                </span>
+                                {formattedSub && (
+                                  <span
+                                    dir="ltr"
+                                    className="font-extrabold text-slate-900"
+                                  >
+                                    {formattedSub}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {totals.length > 0 && (
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                          <span className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                            {t.estimatedTotal}
+                          </span>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {totals.map((tot) => (
+                              <span
+                                key={tot.currency}
+                                dir="ltr"
+                                className="rounded-xl bg-slate-900 px-3 py-1 text-sm font-extrabold text-white"
+                              >
+                                {tot.formatted}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -890,6 +1233,110 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
                       <option value="ar">{t.langArabic}</option>
                     </select>
                   </div>
+
+                  {/* Client Order Selection & Unit Labels */}
+                  <div className="sm:col-span-2 space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+                    <label className="flex cursor-pointer items-center justify-between gap-4">
+                      <div>
+                        <div className="text-sm font-semibold text-slate-800">
+                          {t.enableOrdersLabel}
+                        </div>
+                        <div className="text-xs text-slate-500">
+                          {t.enableOrdersDesc}
+                        </div>
+                      </div>
+                      <div className="relative inline-flex shrink-0 items-center">
+                        <input
+                          type="checkbox"
+                          checked={settingsForm.enableOrders !== false}
+                          onChange={(e) =>
+                            setSettingsForm((s) => ({
+                              ...s,
+                              enableOrders: e.target.checked,
+                            }))
+                          }
+                          className="peer sr-only"
+                        />
+                        <div className="h-6 w-11 rounded-full bg-slate-300 transition peer-checked:bg-emerald-600" />
+                        <div className="pointer-events-none absolute start-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-xs transition peer-checked:translate-x-5 rtl:peer-checked:-translate-x-5" />
+                      </div>
+                    </label>
+
+                    {settingsForm.enableOrders !== false && (
+                      <div className="grid grid-cols-1 gap-3 border-t border-slate-200/80 pt-3 sm:grid-cols-2">
+                        <div>
+                          <label className="mb-1 block text-xs font-semibold text-slate-700">
+                            {t.boxUnitLabelEn}
+                          </label>
+                          <input
+                            type="text"
+                            maxLength={32}
+                            value={settingsForm.boxUnitLabel ?? 'Box'}
+                            onChange={(e) =>
+                              setSettingsForm((s) => ({
+                                ...s,
+                                boxUnitLabel: e.target.value,
+                              }))
+                            }
+                            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-semibold text-slate-700">
+                            {t.boxUnitLabelAr}
+                          </label>
+                          <input
+                            type="text"
+                            dir="rtl"
+                            maxLength={32}
+                            value={settingsForm.boxUnitLabelAr ?? 'صندوق'}
+                            onChange={(e) =>
+                              setSettingsForm((s) => ({
+                                ...s,
+                                boxUnitLabelAr: e.target.value,
+                              }))
+                            }
+                            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-semibold text-slate-700">
+                            {t.itemUnitLabelEn}
+                          </label>
+                          <input
+                            type="text"
+                            maxLength={32}
+                            value={settingsForm.itemUnitLabel ?? 'Pcs'}
+                            onChange={(e) =>
+                              setSettingsForm((s) => ({
+                                ...s,
+                                itemUnitLabel: e.target.value,
+                              }))
+                            }
+                            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-xs font-semibold text-slate-700">
+                            {t.itemUnitLabelAr}
+                          </label>
+                          <input
+                            type="text"
+                            dir="rtl"
+                            maxLength={32}
+                            value={settingsForm.itemUnitLabelAr ?? 'حبة'}
+                            onChange={(e) =>
+                              setSettingsForm((s) => ({
+                                ...s,
+                                itemUnitLabelAr: e.target.value,
+                              }))
+                            }
+                            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex justify-end pt-2">
@@ -1007,6 +1454,15 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
         loading={deleteLoading}
         onConfirm={handleConfirmDelete}
         onCancel={() => setDeletingItem(null)}
+      />
+
+      <ConfirmModal
+        open={Boolean(deletingOrder)}
+        title={t.deleteOrderConfirmTitle}
+        description={t.deleteOrderConfirmDesc}
+        loading={deleteOrderLoading}
+        onConfirm={handleConfirmDeleteOrder}
+        onCancel={() => setDeletingOrder(null)}
       />
 
       <Toast toast={toast} onClose={() => setToast(null)} />

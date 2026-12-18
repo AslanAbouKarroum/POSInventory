@@ -13,6 +13,11 @@ export interface StoreSettings {
   whatsappNumber: string;
   phoneNumber: string;
   defaultLanguage: Language;
+  enableOrders?: boolean;
+  boxUnitLabel?: string;
+  boxUnitLabelAr?: string;
+  itemUnitLabel?: string;
+  itemUnitLabelAr?: string;
   isActive?: boolean;
 }
 
@@ -22,6 +27,10 @@ export interface CatalogItem {
   description: string | null;
   pricePerItem: number | null;
   pricePerBox: number | null;
+  currency: string | null;
+  itemCurrency: string | null;
+  boxCurrency: string | null;
+  capacity: string | null;
   category: string | null;
   imageUrl: string | null;
   createdAt: string;
@@ -69,4 +78,33 @@ export interface PlatformStats {
   activeStores: number;
   inactiveStores: number;
   totalItems: number;
+}
+
+export interface OrderSelection {
+  boxQty: number;
+  itemQty: number;
+}
+
+export interface OrderLineItem {
+  itemId: number;
+  name: string | null;
+  capacity: string | null;
+  currency: string;
+  itemCurrency?: string | null;
+  boxCurrency?: string | null;
+  pricePerBox: number | null;
+  pricePerItem: number | null;
+  boxQty: number;
+  itemQty: number;
+}
+
+export interface StoreOrder {
+  id: number;
+  customerName: string;
+  customerPhone: string;
+  customerNote: string;
+  items: OrderLineItem[];
+  status: 'new' | 'completed';
+  createdAt: string;
+  updatedAt?: string;
 }

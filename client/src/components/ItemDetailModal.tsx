@@ -1,17 +1,30 @@
 import { useEffect } from 'react';
-import { MessageCircle, Package, Tag, X } from 'lucide-react';
+import { MessageCircle, Minus, Package, Plus, Scale, Tag, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { buildWhatsappUrl, formatPrice } from '../lib/format';
-import type { CatalogItem, StoreSettings } from '../types';
+import { getUnitLabels } from '../lib/order';
+import type { CatalogItem, OrderSelection, StoreSettings } from '../types';
 
 interface ItemDetailModalProps {
   item: CatalogItem | null;
   settings: StoreSettings;
+  ordersEnabled: boolean;
+  selection?: OrderSelection;
+  onToggleSelect: (item: CatalogItem) => void;
+  onChangeQty: (itemId: number, patch: Partial<OrderSelection>) => void;
   onClose: () => void;
 }
 
-export function ItemDetailModal({ item, settings, onClose }: ItemDetailModalProps) {
-  const { t } = useLanguage();
+export function ItemDetailModal({
+  item,
+  settings,
+  ordersEnabled,
+  selection,
+  onToggleSelect,
+  onChangeQty,
+  onClose,
+}: ItemDetailModalProps) {
+  const { lang, t } = useLanguage();
 
   useEffect(() => {
     if (!item) return;
@@ -24,14 +37,30 @@ export function ItemDetailModal({ item, settings, onClose }: ItemDetailModalProp
 
   if (!item) return null;
 
-  const itemPrice = formatPrice(item.pricePerItem, settings);
-  const boxPrice = formatPrice(item.pricePerBox, settings);
+  const itemPrice = formatPrice(
+    item.pricePerItem,
+    settings,
+    item.itemCurrency || item.currency
+  );
+  const boxPrice = formatPrice(
+    item.pricePerBox,
+    settings,
+    item.boxCurrency || item.currency
+  );
   const hasBothPrices = Boolean(itemPrice && boxPrice);
   const labelForMessage =
     item.name || item.description?.slice(0, 60) || `#${item.id}`;
   const whatsappHref = settings.whatsappNumber
     ? buildWhatsappUrl(settings.whatsappNumber, t.whatsappGreeting(labelForMessage))
     : null;
+  const isChecked = Boolean(selection);
+  const { boxLabel, itemLabel } = getUnitLabels(settings, lang);
+
+  const parseIntSafe = (raw: string) => {
+    const n = parseInt(raw, 10);
+    if (!Number.isFinite(n) || n < 0) return 0;
+    return Math.min(99999, n);
+  };
 
   return (
     <div
@@ -53,20 +82,30 @@ export function ItemDetailModal({ item, settings, onClose }: ItemDetailModalProp
 
         <div className="overflow-y-auto">
           {item.imageUrl && (
-            <div className="flex max-h-[50vh] w-full items-center justify-center bg-slate-100">
+            <div className="flex max-h-[45vh] w-full items-center justify-center bg-slate-100">
               <img
                 src={item.imageUrl}
                 alt={item.name || t.appTitle}
-                className="max-h-[50vh] w-full object-contain"
+                className="max-h-[45vh] w-full object-contain"
               />
             </div>
           )}
 
           <div className="space-y-4 p-6">
-            {item.category && (
-              <span className="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200/70">
-                {item.category}
-              </span>
+            {(item.category || item.capacity) && (
+              <div className="flex flex-wrap items-center gap-2">
+                {item.category && (
+                  <span className="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200/70">
+                    {item.category}
+                  </span>
+                )}
+                {item.capacity && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 ring-1 ring-slate-200/80">
+                    <Scale className="h-3.5 w-3.5 text-slate-500" />
+                    <span>{item.capacity}</span>
+                  </span>
+                )}
+              </div>
             )}
 
             {item.name && (
@@ -114,6 +153,119 @@ export function ItemDetailModal({ item, settings, onClose }: ItemDetailModalProp
             {item.description && (
               <div className="rounded-2xl bg-slate-50/70 p-4 text-sm leading-relaxed text-slate-700 whitespace-pre-line">
                 {item.description}
+              </div>
+            )}
+
+            {/* Client Selection inside Detail Modal */}
+            {ordersEnabled && (
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+                <label className="flex cursor-pointer items-center gap-2.5 select-none">
+                  <input
+                    type="checkbox"
+                    checked={isChecked}
+                    onChange={() => onToggleSelect(item)}
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-600 accent-emerald-600"
+                  />
+                  <span
+                    className={`text-sm font-bold ${
+                      isChecked ? 'text-emerald-700' : 'text-slate-700'
+                    }`}
+                  >
+                    {isChecked ? t.selectedBadge : t.selectToBuy}
+                  </span>
+                </label>
+
+                {isChecked && selection && (
+                  <div className="mt-3 grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-600">
+                        {boxLabel}
+                      </label>
+                      <div className="flex items-center overflow-hidden rounded-xl border border-emerald-200 bg-white">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChangeQty(item.id, {
+                              boxQty: Math.max(0, selection.boxQty - 1),
+                            })
+                          }
+                          className="flex h-9 w-9 items-center justify-center text-slate-600 hover:bg-slate-100"
+                        >
+                          <Minus className="h-3.5 w-3.5" />
+                        </button>
+                        <input
+                          type="number"
+                          min={0}
+                          max={99999}
+                          inputMode="numeric"
+                          dir="ltr"
+                          value={selection.boxQty}
+                          onChange={(e) =>
+                            onChangeQty(item.id, {
+                              boxQty: parseIntSafe(e.target.value),
+                            })
+                          }
+                          className="h-9 w-full min-w-0 text-center text-sm font-extrabold text-slate-900 focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChangeQty(item.id, {
+                              boxQty: Math.min(99999, selection.boxQty + 1),
+                            })
+                          }
+                          className="flex h-9 w-9 items-center justify-center text-slate-600 hover:bg-slate-100"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-xs font-semibold text-slate-600">
+                        {itemLabel}
+                      </label>
+                      <div className="flex items-center overflow-hidden rounded-xl border border-slate-200 bg-white">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChangeQty(item.id, {
+                              itemQty: Math.max(0, selection.itemQty - 1),
+                            })
+                          }
+                          className="flex h-9 w-9 items-center justify-center text-slate-600 hover:bg-slate-100"
+                        >
+                          <Minus className="h-3.5 w-3.5" />
+                        </button>
+                        <input
+                          type="number"
+                          min={0}
+                          max={99999}
+                          inputMode="numeric"
+                          dir="ltr"
+                          value={selection.itemQty}
+                          onChange={(e) =>
+                            onChangeQty(item.id, {
+                              itemQty: parseIntSafe(e.target.value),
+                            })
+                          }
+                          className="h-9 w-full min-w-0 text-center text-sm font-extrabold text-slate-900 focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onChangeQty(item.id, {
+                              itemQty: Math.min(99999, selection.itemQty + 1),
+                            })
+                          }
+                          className="flex h-9 w-9 items-center justify-center text-slate-600 hover:bg-slate-100"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 

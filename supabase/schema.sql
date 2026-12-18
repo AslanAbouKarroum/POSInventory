@@ -18,6 +18,12 @@ CREATE TABLE IF NOT EXISTS public.stores (
   phone_number TEXT NOT NULL DEFAULT '',
   default_language TEXT NOT NULL DEFAULT 'en'
     CHECK (default_language IN ('en', 'ar')),
+  saved_categories TEXT[] NOT NULL DEFAULT '{}',
+  enable_orders BOOLEAN NOT NULL DEFAULT TRUE,
+  box_unit_label TEXT NOT NULL DEFAULT 'Box',
+  box_unit_label_ar TEXT NOT NULL DEFAULT 'صندوق',
+  item_unit_label TEXT NOT NULL DEFAULT 'Pcs',
+  item_unit_label_ar TEXT NOT NULL DEFAULT 'حبة',
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -71,6 +77,10 @@ CREATE TABLE IF NOT EXISTS public.items (
   description TEXT,
   price_per_item DOUBLE PRECISION,
   price_per_box DOUBLE PRECISION,
+  currency TEXT,
+  item_currency TEXT,
+  box_currency TEXT,
+  capacity TEXT,
   category TEXT,
   image_url TEXT,
   image_path TEXT,
@@ -85,11 +95,28 @@ CREATE INDEX IF NOT EXISTS idx_items_store_visible_id
 CREATE INDEX IF NOT EXISTS idx_items_store_category
   ON public.items (store_id, category);
 
--- 5. Lock down direct public PostgREST access (backend uses service_role key)
+-- 5. Client orders table (scoped per store)
+CREATE TABLE IF NOT EXISTS public.orders (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  store_id BIGINT NOT NULL REFERENCES public.stores(id) ON DELETE CASCADE,
+  customer_name TEXT NOT NULL,
+  customer_phone TEXT NOT NULL DEFAULT '',
+  customer_note TEXT NOT NULL DEFAULT '',
+  items JSONB NOT NULL DEFAULT '[]'::jsonb,
+  status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'completed')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_orders_store_created
+  ON public.orders (store_id, created_at DESC);
+
+-- 6. Lock down direct public PostgREST access (backend uses service_role key)
 ALTER TABLE public.stores ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.admins ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 
 -- 6. Create public storage bucket for item photos
 INSERT INTO storage.buckets (id, name, public)

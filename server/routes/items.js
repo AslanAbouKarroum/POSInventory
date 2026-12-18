@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { asyncHandler, getSupabase } from '../supabase.js';
+import { asyncHandler, getSupabase, rememberStoreCategory } from '../supabase.js';
 import { requireStoreOwner } from '../auth.js';
 import {
   removeFromSupabaseStorage,
@@ -37,12 +37,17 @@ function parseVisible(value, fallback = true) {
 }
 
 function serializeAdminItem(row) {
+  const fallbackCurrency = row.currency || null;
   return {
     id: row.id,
     name: row.name,
     description: row.description,
     pricePerItem: row.price_per_item,
     pricePerBox: row.price_per_box,
+    currency: fallbackCurrency,
+    itemCurrency: row.item_currency || fallbackCurrency,
+    boxCurrency: row.box_currency || fallbackCurrency,
+    capacity: row.capacity || null,
     category: row.category,
     imageUrl: row.image_url,
     isVisible: Boolean(row.is_visible),
@@ -67,26 +72,46 @@ router.get(
     const storeId = req.admin.storeId;
     const supabase = getSupabase();
 
-    const { data, error } = await supabase
-      .from('items')
-      .select(
-        'id, name, description, price_per_item, price_per_box, category, image_url, is_visible, created_at, updated_at'
-      )
-      .eq('store_id', storeId)
-      .order('id', { ascending: false });
+    const [itemsResult, storeResult] = await Promise.all([
+      supabase
+        .from('items')
+        .select(
+          'id, name, description, price_per_item, price_per_box, currency, item_currency, box_currency, capacity, category, image_url, is_visible, created_at, updated_at'
+        )
+        .eq('store_id', storeId)
+        .order('id', { ascending: false }),
+      supabase
+        .from('stores')
+        .select('saved_categories')
+        .eq('id', storeId)
+        .maybeSingle(),
+    ]);
 
-    if (error) {
-      throw new Error(`Failed to fetch items: ${error.message}`);
+    if (itemsResult.error) {
+      throw new Error(`Failed to fetch items: ${itemsResult.error.message}`);
     }
 
-    const rows = data || [];
-    const categorySet = new Set();
-    for (const row of rows) {
-      if (row.category && row.category.trim()) {
-        categorySet.add(row.category.trim());
+    const rows = itemsResult.data || [];
+    const savedList = Array.isArray(storeResult.data?.saved_categories)
+      ? storeResult.data.saved_categories
+      : [];
+
+    const categoryMap = new Map();
+    for (const cat of savedList) {
+      if (typeof cat === 'string' && cat.trim()) {
+        categoryMap.set(cat.trim().toLowerCase(), cat.trim());
       }
     }
-    const categories = Array.from(categorySet).sort((a, b) =>
+    for (const row of rows) {
+      if (row.category && row.category.trim()) {
+        const key = row.category.trim().toLowerCase();
+        if (!categoryMap.has(key)) {
+          categoryMap.set(key, row.category.trim());
+        }
+      }
+    }
+
+    const categories = Array.from(categoryMap.values()).sort((a, b) =>
       a.localeCompare(b, undefined, { sensitivity: 'base' })
     );
 
@@ -105,6 +130,13 @@ router.post(
     const name = normalizeOptionalText(req.body?.name, 160);
     const description = normalizeOptionalText(req.body?.description, 2000);
     const category = normalizeOptionalText(req.body?.category, 80);
+    const capacity = normalizeOptionalText(req.body?.capacity, 80);
+    const legacyCurrency = normalizeOptionalText(req.body?.currency, 16);
+    const itemCurrency =
+      normalizeOptionalText(req.body?.itemCurrency, 16) || legacyCurrency;
+    const boxCurrency =
+      normalizeOptionalText(req.body?.boxCurrency, 16) || legacyCurrency;
+    const currency = legacyCurrency || itemCurrency || boxCurrency;
     const isVisible = parseVisible(req.body?.isVisible, true);
 
     const itemPriceRes = parseOptionalPrice(req.body?.pricePerItem, 'Price per item');
@@ -120,6 +152,7 @@ router.post(
     const hasAnyContent = Boolean(
       name ||
         description ||
+        capacity ||
         req.file ||
         itemPriceRes.value !== null ||
         boxPriceRes.value !== null
@@ -127,7 +160,7 @@ router.post(
 
     if (!hasAnyContent) {
       return res.status(400).json({
-        error: 'Please fill at least one field (name, picture, price, or description).',
+        error: 'Please fill at least one field (name, picture, capacity, price, or description).',
       });
     }
 
@@ -145,6 +178,10 @@ router.post(
         description,
         price_per_item: itemPriceRes.value,
         price_per_box: boxPriceRes.value,
+        currency,
+        item_currency: itemCurrency,
+        box_currency: boxCurrency,
+        capacity,
         category,
         image_url: uploaded?.imageUrl ?? null,
         image_path: uploaded?.imagePath ?? null,
@@ -158,6 +195,10 @@ router.post(
         await removeFromSupabaseStorage(uploaded.imagePath);
       }
       throw new Error(`Failed to create item: ${error.message}`);
+    }
+
+    if (category) {
+      await rememberStoreCategory(storeId, category);
     }
 
     res.status(201).json({ item: serializeAdminItem(created) });
@@ -192,6 +233,13 @@ router.put(
     const name = normalizeOptionalText(req.body?.name, 160);
     const description = normalizeOptionalText(req.body?.description, 2000);
     const category = normalizeOptionalText(req.body?.category, 80);
+    const capacity = normalizeOptionalText(req.body?.capacity, 80);
+    const legacyCurrency = normalizeOptionalText(req.body?.currency, 16);
+    const itemCurrency =
+      normalizeOptionalText(req.body?.itemCurrency, 16) || legacyCurrency;
+    const boxCurrency =
+      normalizeOptionalText(req.body?.boxCurrency, 16) || legacyCurrency;
+    const currency = legacyCurrency || itemCurrency || boxCurrency;
     const isVisible = parseVisible(req.body?.isVisible, Boolean(existing.is_visible));
     const removeImage =
       req.body?.removeImage === 'true' || req.body?.removeImage === true;
@@ -210,6 +258,7 @@ router.put(
     const hasAnyContent = Boolean(
       name ||
         description ||
+        capacity ||
         willHaveImage ||
         itemPriceRes.value !== null ||
         boxPriceRes.value !== null
@@ -243,6 +292,10 @@ router.put(
         description,
         price_per_item: itemPriceRes.value,
         price_per_box: boxPriceRes.value,
+        currency,
+        item_currency: itemCurrency,
+        box_currency: boxCurrency,
+        capacity,
         category,
         image_url: nextImageUrl,
         image_path: nextImagePath,
@@ -263,6 +316,10 @@ router.put(
 
     if (existing.image_path && existing.image_path !== nextImagePath) {
       await removeFromSupabaseStorage(existing.image_path);
+    }
+
+    if (category) {
+      await rememberStoreCategory(storeId, category);
     }
 
     res.json({ item: serializeAdminItem(updated) });

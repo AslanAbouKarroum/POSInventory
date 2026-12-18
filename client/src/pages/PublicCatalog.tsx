@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   MessageCircle,
   PackageOpen,
   Phone,
   Search,
+  ShoppingBag,
   Store,
   StoreIcon,
   X,
@@ -11,10 +12,18 @@ import {
 import { useLanguage } from '../context/LanguageContext';
 import { ApiError, api } from '../lib/api';
 import { buildTelUrl, buildWhatsappUrl } from '../lib/format';
+import { calculateTotalsByCurrency } from '../lib/order';
 import { LanguageToggle } from '../components/LanguageToggle';
 import { ItemCard } from '../components/ItemCard';
 import { ItemDetailModal } from '../components/ItemDetailModal';
-import type { CatalogItem, StoreSettings } from '../types';
+import { OrderSummaryModal } from '../components/OrderSummaryModal';
+import { Toast, type ToastMessage } from '../components/Toast';
+import type {
+  CatalogItem,
+  OrderLineItem,
+  OrderSelection,
+  StoreSettings,
+} from '../types';
 
 const DEFAULT_SETTINGS: StoreSettings = {
   storeName: 'Our Catalog',
@@ -26,6 +35,11 @@ const DEFAULT_SETTINGS: StoreSettings = {
   whatsappNumber: '',
   phoneNumber: '',
   defaultLanguage: 'en',
+  enableOrders: true,
+  boxUnitLabel: 'Box',
+  boxUnitLabelAr: 'صندوق',
+  itemUnitLabel: 'Pcs',
+  itemUnitLabelAr: 'حبة',
 };
 
 interface PublicCatalogProps {
@@ -46,6 +60,19 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>('__all__');
   const [selectedItem, setSelectedItem] = useState<CatalogItem | null>(null);
 
+  // Client buy selections: itemId -> { boxQty, itemQty }
+  const [selections, setSelections] = useState<Record<number, OrderSelection>>({});
+  const [orderModalOpen, setOrderModalOpen] = useState(false);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  const showToast = useCallback((text: string, type: 'success' | 'error' = 'success') => {
+    const id = Date.now();
+    setToast({ id, type, text });
+    window.setTimeout(() => {
+      setToast((prev) => (prev?.id === id ? null : prev));
+    }, 3000);
+  }, []);
+
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -53,6 +80,7 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
     setError(null);
     setSearchQuery('');
     setSelectedCategory('__all__');
+    setSelections({});
 
     api
       .getPublicCatalog(slug)
@@ -81,6 +109,8 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
 
+  const ordersEnabled = settings.enableOrders !== false;
+
   const displayStoreName =
     lang === 'ar'
       ? settings.storeNameAr || settings.storeName
@@ -95,6 +125,74 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
     document.title = notFound ? t.storeNotFoundTitle : displayStoreName || t.appTitle;
   }, [notFound, displayStoreName, t.appTitle, t.storeNotFoundTitle]);
 
+  const handleToggleSelect = useCallback((item: CatalogItem) => {
+    setSelections((prev) => {
+      if (prev[item.id]) {
+        const next = { ...prev };
+        delete next[item.id];
+        return next;
+      }
+      const defaultBox =
+        item.pricePerBox !== null && item.pricePerItem === null ? 1 : 0;
+      const defaultItem = defaultBox === 1 ? 0 : 1;
+      return {
+        ...prev,
+        [item.id]: { boxQty: defaultBox, itemQty: defaultItem },
+      };
+    });
+  }, []);
+
+  const handleChangeQty = useCallback(
+    (itemId: number, patch: Partial<OrderSelection>) => {
+      setSelections((prev) => {
+        const current = prev[itemId] || { boxQty: 0, itemQty: 0 };
+        return {
+          ...prev,
+          [itemId]: { ...current, ...patch },
+        };
+      });
+    },
+    []
+  );
+
+  const handleRemoveSelection = useCallback((itemId: number) => {
+    setSelections((prev) => {
+      const next = { ...prev };
+      delete next[itemId];
+      return next;
+    });
+  }, []);
+
+  const handleClearSelections = useCallback(() => {
+    setSelections({});
+  }, []);
+
+  const orderLines: OrderLineItem[] = useMemo(() => {
+    const out: OrderLineItem[] = [];
+    for (const item of items) {
+      const sel = selections[item.id];
+      if (!sel) continue;
+      out.push({
+        itemId: item.id,
+        name: item.name,
+        capacity: item.capacity,
+        currency: item.currency || settings.currencySymbol,
+        itemCurrency: item.itemCurrency || item.currency || settings.currencySymbol,
+        boxCurrency: item.boxCurrency || item.currency || settings.currencySymbol,
+        pricePerBox: item.pricePerBox,
+        pricePerItem: item.pricePerItem,
+        boxQty: sel.boxQty,
+        itemQty: sel.itemQty,
+      });
+    }
+    return out;
+  }, [items, selections, settings.currencySymbol]);
+
+  const floatingTotals = useMemo(
+    () => calculateTotalsByCurrency(orderLines, settings),
+    [orderLines, settings]
+  );
+
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return items.filter((item) => {
@@ -102,7 +200,7 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
         return false;
       }
       if (!q) return true;
-      const haystack = [item.name, item.description, item.category]
+      const haystack = [item.name, item.capacity, item.description, item.category]
         .filter(Boolean)
         .join(' ')
         .toLowerCase();
@@ -162,7 +260,11 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50">
+    <div
+      className={`flex min-h-screen flex-col bg-slate-50 ${
+        orderLines.length > 0 ? 'pb-24' : ''
+      }`}
+    >
       {/* Header */}
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
@@ -344,12 +446,50 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
                 key={item.id}
                 item={item}
                 settings={settings}
+                ordersEnabled={ordersEnabled}
+                selection={selections[item.id]}
+                onToggleSelect={handleToggleSelect}
+                onChangeQty={handleChangeQty}
                 onSelect={setSelectedItem}
               />
             ))}
           </div>
         )}
       </main>
+
+      {/* Floating Bottom Order Bar */}
+      {ordersEnabled && orderLines.length > 0 && (
+        <div className="fixed inset-x-4 bottom-4 z-40 mx-auto max-w-2xl">
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-slate-900/95 px-4 py-3 text-white shadow-2xl ring-1 ring-slate-700/80 backdrop-blur-md">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">
+                <ShoppingBag className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-extrabold">
+                  {t.selectedItemsCount(orderLines.length)}
+                </div>
+                {floatingTotals.length > 0 && (
+                  <div
+                    dir="ltr"
+                    className="truncate text-start text-xs font-semibold text-emerald-300"
+                  >
+                    {floatingTotals.map((x) => x.formatted).join(' + ')}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setOrderModalOpen(true)}
+              className="shrink-0 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-slate-950 shadow-sm transition hover:bg-emerald-400 active:scale-[0.98]"
+            >
+              {t.reviewOrder}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Subtle Footer */}
       <footer className="border-t border-slate-200/70 bg-white/70 py-5">
@@ -371,8 +511,27 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
       <ItemDetailModal
         item={selectedItem}
         settings={settings}
+        ordersEnabled={ordersEnabled}
+        selection={selectedItem ? selections[selectedItem.id] : undefined}
+        onToggleSelect={handleToggleSelect}
+        onChangeQty={handleChangeQty}
         onClose={() => setSelectedItem(null)}
       />
+
+      <OrderSummaryModal
+        open={orderModalOpen}
+        slug={slug}
+        storeDisplayName={displayStoreName}
+        settings={settings}
+        lines={orderLines}
+        onChangeQty={handleChangeQty}
+        onRemoveItem={handleRemoveSelection}
+        onClearAll={handleClearSelections}
+        onCopied={() => showToast(t.orderCopiedToast)}
+        onClose={() => setOrderModalOpen(false)}
+      />
+
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 }

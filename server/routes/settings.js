@@ -43,6 +43,11 @@ router.put(
     const whatsappNumber = cleanString(req.body?.whatsappNumber, 32);
     const phoneNumber = cleanString(req.body?.phoneNumber, 32);
     const defaultLanguage = req.body?.defaultLanguage === 'ar' ? 'ar' : 'en';
+    const enableOrders = req.body?.enableOrders !== false;
+    const boxUnitLabel = cleanString(req.body?.boxUnitLabel, 32) || 'Box';
+    const boxUnitLabelAr = cleanString(req.body?.boxUnitLabelAr, 32) || 'صندوق';
+    const itemUnitLabel = cleanString(req.body?.itemUnitLabel, 32) || 'Pcs';
+    const itemUnitLabelAr = cleanString(req.body?.itemUnitLabelAr, 32) || 'حبة';
 
     const supabase = getSupabase();
     const { data: updated, error } = await supabase
@@ -57,6 +62,11 @@ router.put(
         whatsapp_number: whatsappNumber,
         phone_number: phoneNumber,
         default_language: defaultLanguage,
+        enable_orders: enableOrders,
+        box_unit_label: boxUnitLabel,
+        box_unit_label_ar: boxUnitLabelAr,
+        item_unit_label: itemUnitLabel,
+        item_unit_label_ar: itemUnitLabelAr,
         updated_at: new Date().toISOString(),
       })
       .eq('id', req.admin.storeId)

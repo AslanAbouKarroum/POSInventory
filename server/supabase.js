@@ -84,10 +84,42 @@ export function serializeStore(row) {
     whatsappNumber: row.whatsapp_number || '',
     phoneNumber: row.phone_number || '',
     defaultLanguage: row.default_language === 'ar' ? 'ar' : 'en',
+    enableOrders: row.enable_orders !== false,
+    boxUnitLabel: row.box_unit_label || 'Box',
+    boxUnitLabelAr: row.box_unit_label_ar || 'صندوق',
+    itemUnitLabel: row.item_unit_label || 'Pcs',
+    itemUnitLabelAr: row.item_unit_label_ar || 'حبة',
     isActive: row.is_active !== false,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
+}
+
+export async function rememberStoreCategory(storeId, category) {
+  const clean = typeof category === 'string' ? category.trim().slice(0, 80) : '';
+  if (!storeId || !clean) return;
+
+  const supabase = getSupabase();
+  const { data } = await supabase
+    .from('stores')
+    .select('saved_categories')
+    .eq('id', storeId)
+    .maybeSingle();
+
+  const existing = Array.isArray(data?.saved_categories) ? data.saved_categories : [];
+  const exists = existing.some(
+    (c) => typeof c === 'string' && c.trim().toLowerCase() === clean.toLowerCase()
+  );
+  if (exists) return;
+
+  const next = [...existing, clean].sort((a, b) =>
+    a.localeCompare(b, undefined, { sensitivity: 'base' })
+  );
+
+  await supabase
+    .from('stores')
+    .update({ saved_categories: next, updated_at: new Date().toISOString() })
+    .eq('id', storeId);
 }
 
 export function hashPassword(password) {

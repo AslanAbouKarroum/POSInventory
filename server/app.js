@@ -10,6 +10,7 @@ import publicRoutes from './routes/public.js';
 import authRoutes from './routes/auth.js';
 import adminItemsRoutes from './routes/items.js';
 import adminSettingsRoutes from './routes/settings.js';
+import adminOrdersRoutes from './routes/orders.js';
 import superAdminRoutes from './routes/superAdmin.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -49,6 +50,7 @@ app.use('/api', publicRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/admin/items', adminItemsRoutes);
 app.use('/api/admin/settings', adminSettingsRoutes);
+app.use('/api/admin/orders', adminOrdersRoutes);
 app.use('/api/super-admin', superAdminRoutes);
 
 // Serve built React SPA when running as a standalone Node server (Render / VPS / local prod)

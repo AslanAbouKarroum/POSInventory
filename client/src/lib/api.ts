@@ -5,6 +5,7 @@ import type {
   ManagedStore,
   PlatformStats,
   PublicCatalogResponse,
+  StoreOrder,
   StoreSettings,
 } from '../types';
 
@@ -53,6 +54,21 @@ export const api = {
   // Public store catalog by slug
   getPublicCatalog: (slug: string) =>
     request<PublicCatalogResponse>(`/api/catalog/${encodeURIComponent(slug)}`),
+
+  submitPublicOrder: (
+    slug: string,
+    payload: {
+      customerName: string;
+      customerPhone: string;
+      customerNote: string;
+      items: Array<{ itemId: number; boxQty: number; itemQty: number }>;
+    }
+  ) =>
+    request<{ order: StoreOrder }>(`/api/catalog/${encodeURIComponent(slug)}/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
 
   // Unified Auth (Super Admin & Store Owners)
   getMe: () => request<{ authenticated: boolean; admin: AdminUser | null }>('/api/auth/me'),
@@ -116,6 +132,22 @@ export const api = {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(settings),
+    }),
+
+  // Store Owner Incoming Orders
+  getAdminOrders: () =>
+    request<{ orders: StoreOrder[]; newCount: number }>('/api/admin/orders'),
+
+  updateOrderStatus: (id: number, status: 'new' | 'completed') =>
+    request<{ order: StoreOrder }>(`/api/admin/orders/${id}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status }),
+    }),
+
+  deleteOrder: (id: number) =>
+    request<{ ok: boolean }>(`/api/admin/orders/${id}`, {
+      method: 'DELETE',
     }),
 
   // Super Admin Store & Owner Management

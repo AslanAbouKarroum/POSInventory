@@ -1,8 +1,11 @@
 import type { StoreSettings } from '../types';
 
+const PREFIX_SYMBOLS = new Set(['$', '€', '£', '¥', '₹', '₺']);
+
 export function formatPrice(
   value: number | null | undefined,
-  settings: Pick<StoreSettings, 'currencySymbol' | 'currencyPosition'>
+  settings: Pick<StoreSettings, 'currencySymbol' | 'currencyPosition'>,
+  itemCurrency?: string | null
 ): string | null {
   if (value === null || value === undefined || !Number.isFinite(value)) {
     return null;
@@ -14,11 +17,20 @@ export function formatPrice(
     maximumFractionDigits: 2,
   }).format(value);
 
-  const symbol = (settings.currencySymbol || '$').trim();
+  const override = itemCurrency?.trim() || '';
+  const defaultSymbol = (settings.currencySymbol || '$').trim();
+  const symbol = override || defaultSymbol;
   if (!symbol) return formattedNumber;
 
+  const usingStoreDefault = !override || override === defaultSymbol;
+  const position: 'before' | 'after' = usingStoreDefault
+    ? settings.currencyPosition
+    : PREFIX_SYMBOLS.has(symbol)
+      ? 'before'
+      : 'after';
+
   const needsSpace = symbol.length > 1;
-  if (settings.currencyPosition === 'after') {
+  if (position === 'after') {
     return `${formattedNumber}${needsSpace ? ' ' : ''}${symbol}`;
   }
   return `${symbol}${needsSpace ? ' ' : ''}${formattedNumber}`;
