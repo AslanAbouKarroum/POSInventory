@@ -14,6 +14,7 @@ import { ApiError, api } from '../lib/api';
 import { buildTelUrl, buildWhatsappUrl } from '../lib/format';
 import { calculateTotalsByCurrency } from '../lib/order';
 import { LanguageToggle } from '../components/LanguageToggle';
+import { BrandLogoLink } from '../components/BrandLogoLink';
 import { ItemCard } from '../components/ItemCard';
 import { ItemDetailModal } from '../components/ItemDetailModal';
 import { OrderSummaryModal } from '../components/OrderSummaryModal';
@@ -255,6 +256,10 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
             </button>
           </div>
         </main>
+
+        <footer className="border-t border-slate-200/70 bg-white/70">
+          <BrandLogoLink />
+        </footer>
       </div>
     );
   }
@@ -494,7 +499,7 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
       )}
 
       {/* Subtle Footer */}
-      <footer className="border-t border-slate-200/70 bg-white/70 py-5">
+      <footer className="border-t border-slate-200/70 bg-white/70 pt-4 pb-2">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 text-xs text-slate-500 sm:px-6">
           <span>{t.footerNote}</span>
           <a
@@ -508,6 +513,7 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
             {t.ownerLoginLink}
           </a>
         </div>
+        <BrandLogoLink />
       </footer>
 
       <ItemDetailModal

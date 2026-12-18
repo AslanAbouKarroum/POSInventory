@@ -36,6 +36,7 @@ import {
   formatOrderQty,
 } from '../lib/order';
 import { LanguageToggle } from '../components/LanguageToggle';
+import { BrandLogoLink } from '../components/BrandLogoLink';
 import { ItemFormModal } from '../components/ItemFormModal';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { Toast, type ToastMessage } from '../components/Toast';
@@ -376,7 +377,7 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-16">
+    <div className="flex min-h-screen flex-col bg-slate-50">
       {/* Top Navbar */}
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3.5">
@@ -491,7 +492,7 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-3 py-4 sm:px-6 sm:py-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-4 sm:px-6 sm:py-6">
         {/* Default Password Warning */}
         {admin.mustChangePassword && (
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -1435,6 +1436,10 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
           </div>
         )}
       </main>
+
+      <footer className="mt-8 border-t border-slate-200/70 bg-white/70">
+        <BrandLogoLink />
+      </footer>
 
       <ItemFormModal
         open={itemModalOpen}

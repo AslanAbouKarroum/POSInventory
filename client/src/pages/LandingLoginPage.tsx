@@ -15,6 +15,7 @@ import {
 import { useLanguage } from '../context/LanguageContext';
 import { api } from '../lib/api';
 import { LanguageToggle } from '../components/LanguageToggle';
+import { BrandLogoLink } from '../components/BrandLogoLink';
 import type { AdminUser } from '../types';
 
 interface LandingLoginPageProps {
@@ -289,6 +290,10 @@ export function LandingLoginPage({ onNavigate }: LandingLoginPageProps) {
           </div>
         </div>
       </main>
+
+      <footer className="border-t border-slate-200/60 bg-white/60">
+        <BrandLogoLink />
+      </footer>
     </div>
   );
 }
