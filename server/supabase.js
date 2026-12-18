@@ -4,6 +4,19 @@ import crypto from 'node:crypto';
 export const STORAGE_BUCKET =
   (process.env.SUPABASE_STORAGE_BUCKET || 'item-images').trim() || 'item-images';
 
+const RESERVED_SLUGS = new Set([
+  'admin',
+  'super-admin',
+  'superadmin',
+  'api',
+  'login',
+  'logout',
+  's',
+  'store',
+  'stores',
+  'health',
+]);
+
 let cachedClient = null;
 let initPromise = null;
 
@@ -35,6 +48,48 @@ export function escapeLikePattern(value) {
   return String(value).replace(/[\\%_]/g, '\\$&');
 }
 
+export function normalizeSlug(value) {
+  if (typeof value !== 'string') return '';
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+}
+
+export function validateSlug(slug) {
+  if (!slug || slug.length < 2 || slug.length > 60) {
+    return 'Store link slug must be between 2 and 60 characters (letters, numbers, hyphens).';
+  }
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+    return 'Store link slug can only contain lowercase letters, numbers, and hyphens.';
+  }
+  if (RESERVED_SLUGS.has(slug)) {
+    return `"${slug}" is a reserved URL slug. Please choose another.`;
+  }
+  return null;
+}
+
+export function serializeStore(row) {
+  return {
+    id: row.id,
+    slug: row.slug,
+    storeName: row.store_name || 'Our Catalog',
+    storeNameAr: row.store_name_ar || 'كتالوج المنتجات',
+    storeSubtitle: row.store_subtitle || '',
+    storeSubtitleAr: row.store_subtitle_ar || '',
+    currencySymbol: row.currency_symbol || '$',
+    currencyPosition: row.currency_position === 'after' ? 'after' : 'before',
+    whatsappNumber: row.whatsapp_number || '',
+    phoneNumber: row.phone_number || '',
+    defaultLanguage: row.default_language === 'ar' ? 'ar' : 'en',
+    isActive: row.is_active !== false,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
 export function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
   const derived = crypto.scryptSync(password, salt, 64).toString('hex');
@@ -60,43 +115,51 @@ export function asyncHandler(fn) {
 async function runInitialization() {
   const supabase = getSupabase();
 
-  // Ensure default store_settings row exists
-  const { error: settingsError } = await supabase
-    .from('store_settings')
-    .upsert({ id: 1 }, { onConflict: 'id', ignoreDuplicates: true });
-
-  if (settingsError) {
-    if (settingsError.code === '42P01' || settingsError.code === 'PGRST205') {
-      throw new Error(
-        'Database tables not found in Supabase. Please run supabase/schema.sql in your Supabase SQL Editor first.'
-      );
-    }
-    throw new Error(`Supabase initialization failed: ${settingsError.message}`);
-  }
-
-  // Seed initial admin if none exists yet
-  const { count, error: countError } = await supabase
-    .from('admins')
+  // Verify multi-store schema is present
+  const { error: schemaCheckError } = await supabase
+    .from('stores')
     .select('id', { count: 'exact', head: true });
 
+  if (schemaCheckError) {
+    if (schemaCheckError.code === '42P01' || schemaCheckError.code === 'PGRST205') {
+      throw new Error(
+        'Multi-store tables not found in Supabase. Please run supabase/schema.sql in your Supabase SQL Editor first.'
+      );
+    }
+    throw new Error(`Supabase initialization failed: ${schemaCheckError.message}`);
+  }
+
+  // Ensure at least one Super Admin account exists
+  const { count, error: countError } = await supabase
+    .from('admins')
+    .select('id', { count: 'exact', head: true })
+    .eq('role', 'super_admin');
+
   if (countError) {
-    throw new Error(`Failed to check admin accounts: ${countError.message}`);
+    throw new Error(`Failed to check super admin accounts: ${countError.message}`);
   }
 
   if (count === 0) {
-    const defaultUsername = (process.env.ADMIN_USERNAME || 'admin').trim();
-    const defaultPassword = process.env.ADMIN_PASSWORD || 'admin123';
-    const isDefault = defaultUsername === 'admin' && defaultPassword === 'admin123';
+    const defaultUsername = (
+      process.env.SUPER_ADMIN_USERNAME ||
+      process.env.ADMIN_USERNAME ||
+      'superadmin'
+    ).trim();
+    const defaultPassword =
+      process.env.SUPER_ADMIN_PASSWORD || process.env.ADMIN_PASSWORD || 'admin123';
+    const isDefault = defaultPassword === 'admin123';
 
     const { error: insertError } = await supabase.from('admins').insert({
       username: defaultUsername,
       password_hash: hashPassword(defaultPassword),
+      role: 'super_admin',
+      store_id: null,
       must_change_password: isDefault,
     });
 
     // Ignore unique violation if two serverless instances raced on first boot
     if (insertError && insertError.code !== '23505') {
-      throw new Error(`Failed to seed default admin: ${insertError.message}`);
+      throw new Error(`Failed to seed default super admin: ${insertError.message}`);
     }
   }
 }

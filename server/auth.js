@@ -42,7 +42,9 @@ export async function getSessionAdmin(rawToken) {
 
   const { data, error } = await supabase
     .from('sessions')
-    .select('token_hash, expires_at, admins!inner(id, username, must_change_password)')
+    .select(
+      'token_hash, expires_at, admins!inner(id, username, role, store_id, must_change_password, stores(id, slug, store_name, store_name_ar, is_active))'
+    )
     .eq('token_hash', tokenHash)
     .gt('expires_at', new Date().toISOString())
     .maybeSingle();
@@ -52,9 +54,22 @@ export async function getSessionAdmin(rawToken) {
   const adminRow = Array.isArray(data.admins) ? data.admins[0] : data.admins;
   if (!adminRow) return null;
 
+  const storeRow = Array.isArray(adminRow.stores) ? adminRow.stores[0] : adminRow.stores;
+
+  // Block store owners whose store has been suspended or deleted
+  if (adminRow.role === 'store_owner') {
+    if (!storeRow || storeRow.is_active === false) {
+      return null;
+    }
+  }
+
   return {
     id: adminRow.id,
     username: adminRow.username,
+    role: adminRow.role === 'super_admin' ? 'super_admin' : 'store_owner',
+    storeId: adminRow.store_id ?? null,
+    storeSlug: storeRow?.slug ?? null,
+    storeName: storeRow?.store_name ?? null,
     mustChangePassword: Boolean(adminRow.must_change_password),
     tokenHash: data.token_hash,
   };
@@ -73,6 +88,11 @@ export async function deleteOtherSessions(adminId, keepTokenHash) {
     .delete()
     .eq('admin_id', adminId)
     .neq('token_hash', keepTokenHash);
+}
+
+export async function deleteAllSessionsForAdmin(adminId) {
+  const supabase = getSupabase();
+  await supabase.from('sessions').delete().eq('admin_id', adminId);
 }
 
 export function setSessionCookie(req, res, rawToken, maxAgeMs) {
@@ -95,12 +115,46 @@ export function clearSessionCookie(res) {
   res.clearCookie(SESSION_COOKIE_NAME, { path: '/' });
 }
 
-export async function requireAdmin(req, res, next) {
+export async function requireAuth(req, res, next) {
   try {
     const token = req.cookies?.[SESSION_COOKIE_NAME];
     const admin = await getSessionAdmin(token);
     if (!admin) {
       return res.status(401).json({ error: 'Authentication required' });
+    }
+    req.admin = admin;
+    next();
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function requireStoreOwner(req, res, next) {
+  try {
+    const token = req.cookies?.[SESSION_COOKIE_NAME];
+    const admin = await getSessionAdmin(token);
+    if (!admin) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+    if (admin.role !== 'store_owner' || !admin.storeId) {
+      return res.status(403).json({ error: 'Store owner account required' });
+    }
+    req.admin = admin;
+    next();
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function requireSuperAdmin(req, res, next) {
+  try {
+    const token = req.cookies?.[SESSION_COOKIE_NAME];
+    const admin = await getSessionAdmin(token);
+    if (!admin) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+    if (admin.role !== 'super_admin') {
+      return res.status(403).json({ error: 'Super Admin access required' });
     }
     req.admin = admin;
     next();

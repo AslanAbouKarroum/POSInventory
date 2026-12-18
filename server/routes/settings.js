@@ -1,23 +1,9 @@
 import { Router } from 'express';
-import { asyncHandler, getSupabase } from '../supabase.js';
-import { requireAdmin } from '../auth.js';
+import { asyncHandler, getSupabase, serializeStore } from '../supabase.js';
+import { requireStoreOwner } from '../auth.js';
 
 const router = Router();
-router.use(requireAdmin);
-
-function serializeSettings(row) {
-  return {
-    storeName: row.store_name || 'Our Catalog',
-    storeNameAr: row.store_name_ar || 'كتالوج المنتجات',
-    storeSubtitle: row.store_subtitle || '',
-    storeSubtitleAr: row.store_subtitle_ar || '',
-    currencySymbol: row.currency_symbol || '$',
-    currencyPosition: row.currency_position === 'after' ? 'after' : 'before',
-    whatsappNumber: row.whatsapp_number || '',
-    phoneNumber: row.phone_number || '',
-    defaultLanguage: row.default_language === 'ar' ? 'ar' : 'en',
-  };
-}
+router.use(requireStoreOwner);
 
 function cleanString(value, maxLength = 200) {
   if (typeof value !== 'string') return '';
@@ -26,19 +12,22 @@ function cleanString(value, maxLength = 200) {
 
 router.get(
   '/',
-  asyncHandler(async (_req, res) => {
+  asyncHandler(async (req, res) => {
     const supabase = getSupabase();
     const { data, error } = await supabase
-      .from('store_settings')
+      .from('stores')
       .select('*')
-      .eq('id', 1)
+      .eq('id', req.admin.storeId)
       .maybeSingle();
 
     if (error) {
-      throw new Error(`Failed to load settings: ${error.message}`);
+      throw new Error(`Failed to load store settings: ${error.message}`);
+    }
+    if (!data) {
+      return res.status(404).json({ error: 'Store not found.' });
     }
 
-    res.json({ settings: serializeSettings(data || {}) });
+    res.json({ settings: serializeStore(data) });
   })
 );
 
@@ -57,31 +46,28 @@ router.put(
 
     const supabase = getSupabase();
     const { data: updated, error } = await supabase
-      .from('store_settings')
-      .upsert(
-        {
-          id: 1,
-          store_name: storeName,
-          store_name_ar: storeNameAr,
-          store_subtitle: storeSubtitle,
-          store_subtitle_ar: storeSubtitleAr,
-          currency_symbol: currencySymbol,
-          currency_position: currencyPosition,
-          whatsapp_number: whatsappNumber,
-          phone_number: phoneNumber,
-          default_language: defaultLanguage,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: 'id' }
-      )
+      .from('stores')
+      .update({
+        store_name: storeName,
+        store_name_ar: storeNameAr,
+        store_subtitle: storeSubtitle,
+        store_subtitle_ar: storeSubtitleAr,
+        currency_symbol: currencySymbol,
+        currency_position: currencyPosition,
+        whatsapp_number: whatsappNumber,
+        phone_number: phoneNumber,
+        default_language: defaultLanguage,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', req.admin.storeId)
       .select()
       .single();
 
     if (error) {
-      throw new Error(`Failed to update settings: ${error.message}`);
+      throw new Error(`Failed to update store settings: ${error.message}`);
     }
 
-    res.json({ settings: serializeSettings(updated) });
+    res.json({ settings: serializeStore(updated) });
   })
 );
 

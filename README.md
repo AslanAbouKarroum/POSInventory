@@ -1,91 +1,71 @@
-# POS Inventory Catalog
+# POS Catalog Hub (Multi-Store)
 
-A lightweight, shareable bilingual (**English + Arabic / RTL**) product catalog web app for POS shop owners, paired with a password-protected Admin Portal — powered by **Supabase** (PostgreSQL + Storage) for 100% free-tier hosting on **Vercel** or **Render**.
+A multi-store, bilingual (**English + Arabic / RTL**) digital inventory catalog platform for POS shop owners — powered by **Supabase** (PostgreSQL + Storage) and deployable on **Vercel** or **Render**.
 
-## Features
+## How It Works (Routes)
 
-- **Shareable Client Catalog (`/`)**:
-  - Displays only visible inventory items — strictly **no quantity** and **no buying price**.
-  - Every item field is **optional**: 1 picture, item name, price per 1 item, price per 1 box, description, and category. Cards adapt cleanly even when a picture or price is omitted.
-  - Instant search, optional category filter chips, full-detail item modal, and optional WhatsApp / Phone contact buttons.
-  - Full **English & Arabic (RTL)** toggle with configurable default language.
-- **Admin Portal (`/admin`)**:
-  - Account name & password authentication (`scrypt` password hashing + `HttpOnly` sessions stored in Supabase + login rate limiting).
-  - Post and edit items with drag-and-drop image upload (up to 4 MB, JPG/PNG/WebP/GIF/AVIF) stored in Supabase Storage CDN.
-  - One-click **Show / Hide** toggle per item (hide unavailable products without deleting them).
-  - **Copy Client Link** button to share directly via WhatsApp or SMS.
-  - **Store & Account Settings**: customize store name (EN/AR), subtitle, currency symbol & placement, WhatsApp/phone number, default language, and update admin username/password.
+- **`/` — Landing & Unified Sign In**: Clean bilingual landing page with a unified Account Name & Password login card. Automatically routes Super Admins to `/super-admin` and Store Owners to `/admin`.
+- **`/super-admin` — Super Admin Portal**:
+  - Create store accounts with a unique URL slug (e.g., `/s/ahmed-market`) and owner credentials.
+  - Activate or suspend stores anytime (suspending immediately hides the store's public catalog and revokes the owner's session).
+  - Edit store details, reset owner passwords, copy any store's client link, or delete a store (including automatic cleanup of its images in Supabase Storage).
+- **`/admin` — Store Owner Dashboard**:
+  - Strictly isolated to the logged-in owner's store.
+  - Post and edit items — every field is optional (1 picture, name, price per 1 item, price per 1 box, description, category). Strictly **no quantity** and **no buying price**.
+  - Client-side automatic photo optimization (resizes large phone photos to WebP/JPEG ~100–150 KB before upload to save Supabase Storage space).
+  - One-click **Show / Hide** toggle per item, **Copy Client Link** button (`/s/<store-slug>`), and customizable Store Header settings (store name EN/AR, subtitle, currency, WhatsApp/phone, default language).
+- **`/s/<store-slug>` — Shareable Client Catalog**:
+  - Mobile-first storefront showing only that store's visible items, with search, category filter chips, item detail modal, and optional WhatsApp / Phone contact buttons.
 
 ## Requirements
 
-- Node.js **v20+**
-- A free [Supabase](https://supabase.com) account
+- Node.js **v20+** (Vercel pinned to `22.x`)
+- A [Supabase](https://supabase.com) project
 
 ---
 
-## Step 1: Set Up Supabase (Free Tier — ~2 minutes)
+## Step 1: Set Up Supabase
 
-1. Go to [supabase.com](https://supabase.com) and create a new project (free tier).
-2. Open **SQL Editor** → **New Query**, paste the full contents of [`supabase/schema.sql`](./supabase/schema.sql), and click **Run**.
-   - This creates the `admins`, `sessions`, `items`, and `store_settings` tables, enables Row Level Security (blocking direct public database access), and creates the public `item-images` Storage bucket.
-3. Go to **Project Settings** → **API** and copy:
+1. Open your Supabase project → **SQL Editor** → **New Query**, paste the full contents of [`supabase/schema.sql`](./supabase/schema.sql), and click **Run**.
+2. Go to **Project Settings** → **API Keys** and copy:
    - **Project URL** → `SUPABASE_URL`
-   - **service_role** secret key → `SUPABASE_SERVICE_ROLE_KEY` *(keep this secret — server-only, never put it in client code)*
+   - **Secret key** (`sb_secret_...`) or legacy **`service_role`** key → `SUPABASE_SERVICE_ROLE_KEY` *(server-only, never put in frontend code)*
 
 ---
 
 ## Step 2: Run Locally
 
-1. Install dependencies:
-   ```bash
-   npm run install:all
-   ```
-2. Copy `.env.example` to `.env` and fill in `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`:
-   ```bash
-   cp .env.example .env
-   ```
-3. Start the dev servers (API on `:3001` + Vite on `:5173`):
-   ```bash
-   npm run dev
-   ```
-   - Client Catalog: `http://localhost:5173/`
-   - Admin Portal: `http://localhost:5173/admin`
+```bash
+npm run install:all
+cp .env.example .env
+# Fill in SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env
+npm run dev
+```
 
-### Default Admin Login
+- Landing & Sign In: `http://localhost:5173/`
+- Super Admin: `http://localhost:5173/super-admin`
+- Store Owner Admin: `http://localhost:5173/admin`
+- Public Store Link: `http://localhost:5173/s/<store-slug>`
 
-On the first API request (when `admins` is empty), an initial admin account is automatically created from `ADMIN_USERNAME` and `ADMIN_PASSWORD` (defaults to `admin` / `admin123`). Log in at `/admin` and change your credentials under **Store & Account**.
+### Initial Super Admin Login
+On first API request (if no Super Admin exists), one is created from `SUPER_ADMIN_USERNAME` / `SUPER_ADMIN_PASSWORD` (falling back to `ADMIN_USERNAME` / `ADMIN_PASSWORD`, or `superadmin` / `admin123`). Update your password under **Super Admin → My Account** after signing in.
 
 ---
 
-## Step 3: Free Online Hosting
+## Step 3: Deploy Online (Vercel or Render)
 
-### Option A: Vercel Free Tier (Recommended — fast, no cold sleep delays)
-
-This repo already includes [`vercel.json`](./vercel.json) and [`api/index.js`](./api/index.js).
-
-1. Push this project to a GitHub repository.
-2. Go to [vercel.com](https://vercel.com) → **Add New Project** → import your repo.
-3. Under **Environment Variables**, add:
-   - `SUPABASE_URL` = your Supabase Project URL
-   - `SUPABASE_SERVICE_ROLE_KEY` = your Supabase `service_role` key
+### Option A: Vercel (Recommended)
+1. Push to GitHub and import the repository in [vercel.com](https://vercel.com) with **Root Directory** left empty (`./`) and **Framework Preset** set to **Other**.
+2. Add Environment Variables:
+   - `SUPABASE_URL`
+   - `SUPABASE_SERVICE_ROLE_KEY`
    - `SUPABASE_STORAGE_BUCKET` = `item-images`
-   - `ADMIN_USERNAME` = your initial admin username
-   - `ADMIN_PASSWORD` = your initial strong admin password
-   *(Vercel sets `NODE_ENV=production` automatically at runtime.)*
-4. Click **Deploy**.
-   - Share `https://your-app.vercel.app/` with clients.
-   - Manage inventory at `https://your-app.vercel.app/admin`.
+   - `SUPER_ADMIN_USERNAME`
+   - `SUPER_ADMIN_PASSWORD`
+3. Deploy!
 
-### Option B: Render Free Tier
-
-This repo includes [`render.yaml`](./render.yaml).
-
-1. Push this project to GitHub.
-2. Go to [render.com](https://render.com) → **New** → **Web Service** (or **Blueprint** using `render.yaml`).
-3. Configure (if creating manually):
-   - **Build Command**: `npm run install:all && npm run build`
-   - **Start Command**: `npm start`
-   - **Plan**: Free
-4. Add the same environment variables (`NODE_ENV`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`) and deploy.
-
-> **Tip:** Supabase free-tier projects pause after 7 days of complete inactivity. Visiting the catalog once a week (or pinging `/api/catalog` via a free uptime monitor like UptimeRobot) keeps it awake.
+### Option B: Render
+1. Push to GitHub and create a Web Service (or Blueprint using [`render.yaml`](./render.yaml)).
+2. **Build Command**: `npm run install:all && npm run build`
+3. **Start Command**: `npm start`
+4. Add the same environment variables (`NODE_ENV=production`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET`, `SUPER_ADMIN_USERNAME`, `SUPER_ADMIN_PASSWORD`).

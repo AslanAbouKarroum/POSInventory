@@ -3,7 +3,7 @@ import type { Language } from '../types';
 export const translations = {
   en: {
     // Common
-    appTitle: 'Inventory Catalog',
+    appTitle: 'POS Catalog Hub',
     loading: 'Loading...',
     save: 'Save',
     saving: 'Saving...',
@@ -16,7 +16,25 @@ export const translations = {
     allCategories: 'All',
     errorGeneric: 'Something went wrong. Please try again.',
 
-    // Public Catalog
+    // Landing & Unified Login (/)
+    landingBadge: 'Digital POS Inventory Catalog',
+    landingHeadline: 'Share your store inventory with clients in one link.',
+    landingSubtitle:
+      'A fast, bilingual storefront for shop owners. Show product photos, per-item and per-box prices, and descriptions — with zero stock counts or buying prices exposed.',
+    featureShareTitle: 'One Shareable Link',
+    featureShareDesc: 'Send your custom store link over WhatsApp or SMS for instant browsing.',
+    featurePricingTitle: 'Item & Box Pricing',
+    featurePricingDesc: 'Display price per piece, per box, or both — every field is optional.',
+    featureControlTitle: 'Instant Updates',
+    featureControlDesc: 'Post items, upload photos, or hide out-of-stock products from your phone.',
+    loginCardTitle: 'Account Sign In',
+    loginCardSubtitle: 'Sign in with your store owner or platform admin credentials.',
+    signedInAs: (username: string) => `Signed in as @${username}`,
+    continueToDashboard: 'Open Dashboard',
+    switchAccount: 'Sign out & switch account',
+    needAccountNote: 'Store owner accounts are created by the platform administrator.',
+
+    // Public Store Catalog (/s/:slug)
     searchPlaceholder: 'Search items by name, category, or details...',
     itemsCount: (count: number) => (count === 1 ? '1 item' : `${count} items`),
     pricePerItem: 'Per Item',
@@ -34,21 +52,22 @@ export const translations = {
     clearFilters: 'Clear filters',
     viewDetails: 'View details',
     footerNote: 'Prices and availability may be updated at any time.',
-    adminLink: 'Admin',
+    ownerLoginLink: 'Owner Sign In',
+    storeNotFoundTitle: 'Store catalog unavailable',
+    storeNotFoundDesc:
+      'This catalog link does not exist or is currently inactive. Please check the link with the store owner.',
+    goHome: 'Go to Home',
 
-    // Admin Login
-    adminPortal: 'Admin Portal',
-    adminLoginTitle: 'Sign in to manage catalog',
-    adminLoginSubtitle: 'Use your account name and password to post or edit inventory items.',
+    // Login Labels
+    adminPortal: 'Store Portal',
     accountName: 'Account Name',
     accountNamePlaceholder: 'Enter account name',
     password: 'Password',
     passwordPlaceholder: 'Enter password',
     signIn: 'Sign In',
     signingIn: 'Signing in...',
-    backToCatalog: 'View Client Catalog',
 
-    // Admin Dashboard
+    // Store Owner Dashboard (/admin)
     dashboardTitle: 'Inventory Manager',
     tabItems: 'Items',
     tabSettings: 'Store & Account',
@@ -58,8 +77,9 @@ export const translations = {
     signOut: 'Sign Out',
     addItem: 'Add Item',
     defaultPasswordWarning:
-      'You are using the default login credentials. Please update your password in Store & Account.',
+      'You are using the default login password. Please update it in your Account settings.',
     goToSettings: 'Update now',
+    yourStoreLinkLabel: 'Your Shareable Client Link',
 
     // Admin Stats & Filters
     statTotal: 'Total Items',
@@ -76,7 +96,7 @@ export const translations = {
     hideItem: 'Hide from clients',
     showItem: 'Show to clients',
     noItemsYetTitle: 'No items posted yet',
-    noItemsYetDesc: 'Click "Add Item" to publish your first product to the client link.',
+    noItemsYetDesc: 'Click "Add Item" to publish your first product to your client link.',
 
     // Item Form Modal
     addItemTitle: 'Add New Item',
@@ -84,7 +104,8 @@ export const translations = {
     itemFormHint: 'Every field below is optional — fill in only what you want clients to see.',
     fieldPicture: 'Item Picture (1 image)',
     uploadPrompt: 'Click to upload or drag a photo here',
-    uploadSubtext: 'JPG, PNG, WebP or GIF up to 4 MB',
+    uploadSubtext: 'JPG, PNG, WebP or GIF (auto-optimized to save storage)',
+    optimizingImage: 'Optimizing photo...',
     changePicture: 'Change photo',
     removePicture: 'Remove photo',
     fieldName: 'Item Name',
@@ -131,18 +152,65 @@ export const translations = {
     saveStoreSettings: 'Save Store Settings',
     settingsSavedToast: 'Store settings updated',
 
-    accountSecurityTitle: 'Admin Account & Password',
-    accountSecurityDesc: 'Change the account name or password used to access this admin page.',
+    accountSecurityTitle: 'Account & Password',
+    accountSecurityDesc: 'Change the account name or password used to sign in.',
     currentPassword: 'Current Password',
     newAccountName: 'Account Name',
     newPassword: 'New Password',
     newPasswordHint: 'Leave blank to keep your current password (min. 6 characters if changing).',
     updateCredentials: 'Update Login Details',
-    credentialsSavedToast: 'Admin login details updated',
+    credentialsSavedToast: 'Login details updated',
+
+    // Super Admin Dashboard (/super-admin)
+    superAdminTitle: 'Super Admin',
+    superAdminSubtitle: 'Manage store accounts & client links',
+    tabStores: 'Stores',
+    tabSecurity: 'My Account',
+    createStore: 'Create Store',
+    statTotalStores: 'Total Stores',
+    statActiveStores: 'Active Stores',
+    statSuspendedStores: 'Suspended',
+    statPlatformItems: 'Total Items',
+    filterActive: 'Active',
+    filterSuspended: 'Suspended',
+    searchStoresPlaceholder: 'Search stores by name, link slug, or owner...',
+    active: 'Active',
+    suspended: 'Suspended',
+    suspendStore: 'Suspend store',
+    activateStore: 'Activate store',
+    ownerLabel: 'Owner',
+    noOwnerAssigned: 'No owner assigned',
+    itemsSummary: (visible: number, total: number) => `${visible} visible / ${total} total`,
+    noStoresYetTitle: 'No stores created yet',
+    noStoresYetDesc: 'Click "Create Store" to set up your first store owner account and catalog link.',
+    createStoreModalTitle: 'Create Store & Owner Account',
+    editStoreModalTitle: 'Edit Store & Owner',
+    storeModalHint: 'Each store gets its own isolated inventory, settings, and shareable link.',
+    fieldSlug: 'Store Link Slug',
+    fieldSlugPlaceholder: 'e.g., ahmed-market',
+    slugPreviewLabel: 'Client Link Preview',
+    ownerAccountSection: 'Store Owner Login Credentials',
+    fieldOwnerUsername: 'Owner Account Name',
+    fieldOwnerUsernamePlaceholder: 'e.g., ahmed_shop',
+    fieldOwnerPassword: 'Owner Password',
+    fieldOwnerPasswordNew: 'Reset Owner Password',
+    ownerPasswordCreateHint: 'Minimum 6 characters. Share this with the store owner to sign in.',
+    ownerPasswordEditHint: 'Leave blank to keep their current password (min. 6 chars to reset).',
+    storeActiveToggle: 'Store is active',
+    storeActiveToggleDesc: 'Suspended stores cannot be viewed by clients or accessed by the owner.',
+    createStoreBtn: 'Create Store',
+    storeCreatedToast: 'Store & owner account created!',
+    storeUpdatedToast: 'Store updated',
+    storeActivatedToast: 'Store activated',
+    storeSuspendedToast: 'Store suspended',
+    storeDeletedToast: 'Store and its items deleted',
+    deleteStoreConfirmTitle: 'Delete this store permanently?',
+    deleteStoreConfirmDesc:
+      'This will delete the store, its owner login account, all posted items, and all uploaded photos. This cannot be undone.',
   },
   ar: {
     // Common
-    appTitle: 'كتالوج المنتجات',
+    appTitle: 'منصة كتالوجات المتاجر',
     loading: 'جارٍ التحميل...',
     save: 'حفظ',
     saving: 'جارٍ الحفظ...',
@@ -155,7 +223,25 @@ export const translations = {
     allCategories: 'الكل',
     errorGeneric: 'حدث خطأ ما. يرجى المحاولة مرة أخرى.',
 
-    // Public Catalog
+    // Landing & Unified Login (/)
+    landingBadge: 'كتالوج رقمي لمنتجات المتاجر',
+    landingHeadline: 'شارك بضائع متجرك مع عملائك عبر رابط واحد.',
+    landingSubtitle:
+      'واجهة سريعة باللغتين العربية والإنجليزية لأصحاب المتاجر. اعرض صور المنتجات وسعر الحبة أو الصندوق والوصف — دون إظهار الكميات أو أسعار الشراء.',
+    featureShareTitle: 'رابط خاص لمتجرك',
+    featureShareDesc: 'أرسل رابط متجرك لعملائك عبر واتساب أو رسالة نصية للتصفح الفوري.',
+    featurePricingTitle: 'سعر الحبة والصندوق',
+    featurePricingDesc: 'اعرض سعر القطعة أو الصندوق أو كليهما — جميع الحقول اختيارية.',
+    featureControlTitle: 'تحديثات فورية',
+    featureControlDesc: 'أضف المنتجات وارفع الصور أو أخفِ الأصناف غير المتوفرة من هاتفك بسهولة.',
+    loginCardTitle: 'تسجيل الدخول',
+    loginCardSubtitle: 'سجّل الدخول بحساب صاحب المتجر أو حساب الإدارة العليا.',
+    signedInAs: (username: string) => `مسجّل الدخول كـ @${username}`,
+    continueToDashboard: 'فتح لوحة التحكم',
+    switchAccount: 'تسجيل الخروج وتبديل الحساب',
+    needAccountNote: 'يتم إنشاء حسابات أصحاب المتاجر من قبل مدير المنصة.',
+
+    // Public Store Catalog (/s/:slug)
     searchPlaceholder: 'ابحث عن منتج بالاسم أو التصنيف أو الوصف...',
     itemsCount: (count: number) =>
       count === 1 ? 'منتج واحد' : count === 2 ? 'منتجان' : `${count} منتجات`,
@@ -174,21 +260,22 @@ export const translations = {
     clearFilters: 'مسح الفلاتر',
     viewDetails: 'عرض التفاصيل',
     footerNote: 'الأسعار والتوفر قابلة للتحديث في أي وقت.',
-    adminLink: 'الإدارة',
+    ownerLoginLink: 'دخول أصحاب المتاجر',
+    storeNotFoundTitle: 'كتالوج المتجر غير متوفر',
+    storeNotFoundDesc:
+      'رابط هذا المتجر غير موجود أو متوقف حالياً. يرجى التأكد من الرابط مع صاحب المتجر.',
+    goHome: 'الصفحة الرئيسية',
 
-    // Admin Login
-    adminPortal: 'لوحة الإدارة',
-    adminLoginTitle: 'تسجيل الدخول لإدارة الكتالوج',
-    adminLoginSubtitle: 'أدخل اسم الحساب وكلمة المرور لإضافة أو تعديل المنتجات.',
+    // Login Labels
+    adminPortal: 'لوحة المتجر',
     accountName: 'اسم الحساب',
     accountNamePlaceholder: 'أدخل اسم الحساب',
     password: 'كلمة المرور',
     passwordPlaceholder: 'أدخل كلمة المرور',
     signIn: 'تسجيل الدخول',
     signingIn: 'جارٍ تسجيل الدخول...',
-    backToCatalog: 'عرض كتالوج العملاء',
 
-    // Admin Dashboard
+    // Store Owner Dashboard (/admin)
     dashboardTitle: 'إدارة المنتجات',
     tabItems: 'المنتجات',
     tabSettings: 'المتجر والحساب',
@@ -198,8 +285,9 @@ export const translations = {
     signOut: 'تسجيل الخروج',
     addItem: 'إضافة منتج',
     defaultPasswordWarning:
-      'أنت تستخدم بيانات الدخول الافتراضية. يُنصح بتغيير كلمة المرور من قسم المتجر والحساب.',
+      'أنت تستخدم كلمة المرور الافتراضية. يُنصح بتغييرها من إعدادات الحساب.',
     goToSettings: 'تحديث الآن',
+    yourStoreLinkLabel: 'رابط الكتالوج الخاص بمتجرك',
 
     // Admin Stats & Filters
     statTotal: 'إجمالي المنتجات',
@@ -216,7 +304,7 @@ export const translations = {
     hideItem: 'إخفاء عن العملاء',
     showItem: 'إظهار للعملاء',
     noItemsYetTitle: 'لا توجد منتجات بعد',
-    noItemsYetDesc: 'اضغط على "إضافة منتج" لنشر أول منتج على رابط العملاء.',
+    noItemsYetDesc: 'اضغط على "إضافة منتج" لنشر أول منتج على رابط متجرك.',
 
     // Item Form Modal
     addItemTitle: 'إضافة منتج جديد',
@@ -224,7 +312,8 @@ export const translations = {
     itemFormHint: 'جميع الحقول أدناه اختيارية — املأ فقط ما تريد عرضه للعملاء.',
     fieldPicture: 'صورة المنتج (صورة واحدة)',
     uploadPrompt: 'اضغط لرفع صورة أو اسحبها إلى هنا',
-    uploadSubtext: 'JPG أو PNG أو WebP أو GIF بحد أقصى 4 ميجابايت',
+    uploadSubtext: 'JPG أو PNG أو WebP أو GIF (يتم ضغطها تلقائياً لتوفير المساحة)',
+    optimizingImage: 'جارٍ تحسين حجم الصورة...',
     changePicture: 'تغيير الصورة',
     removePicture: 'حذف الصورة',
     fieldName: 'اسم المنتج',
@@ -271,14 +360,61 @@ export const translations = {
     saveStoreSettings: 'حفظ إعدادات المتجر',
     settingsSavedToast: 'تم تحديث إعدادات المتجر',
 
-    accountSecurityTitle: 'حساب الإدارة وكلمة المرور',
-    accountSecurityDesc: 'غيّر اسم الحساب أو كلمة المرور المستخدمة للدخول إلى لوحة الإدارة.',
+    accountSecurityTitle: 'الحساب وكلمة المرور',
+    accountSecurityDesc: 'غيّر اسم الحساب أو كلمة المرور المستخدمة لتسجيل الدخول.',
     currentPassword: 'كلمة المرور الحالية',
     newAccountName: 'اسم الحساب',
     newPassword: 'كلمة المرور الجديدة',
     newPasswordHint: 'اتركه فارغاً للإبقاء على كلمة المرور الحالية (6 أحرف على الأقل عند التغيير).',
     updateCredentials: 'تحديث بيانات الدخول',
     credentialsSavedToast: 'تم تحديث بيانات الدخول بنجاح',
+
+    // Super Admin Dashboard (/super-admin)
+    superAdminTitle: 'الإدارة العليا',
+    superAdminSubtitle: 'إدارة حسابات المتاجر وروابط العملاء',
+    tabStores: 'المتاجر',
+    tabSecurity: 'حسابي',
+    createStore: 'إنشاء متجر',
+    statTotalStores: 'إجمالي المتاجر',
+    statActiveStores: 'المتاجر النشطة',
+    statSuspendedStores: 'المتوقفة',
+    statPlatformItems: 'إجمالي المنتجات',
+    filterActive: 'نشط',
+    filterSuspended: 'متوقف',
+    searchStoresPlaceholder: 'ابحث بالاسم أو رابط المتجر أو اسم الحساب...',
+    active: 'نشط',
+    suspended: 'متوقف',
+    suspendStore: 'إيقاف المتجر مؤقتاً',
+    activateStore: 'تفعيل المتجر',
+    ownerLabel: 'صاحب المتجر',
+    noOwnerAssigned: 'لا يوجد حساب مالك',
+    itemsSummary: (visible: number, total: number) => `${visible} ظاهر / ${total} إجمالي`,
+    noStoresYetTitle: 'لا توجد متاجر بعد',
+    noStoresYetDesc: 'اضغط على "إنشاء متجر" لإضافة أول صاحب متجر وإنشاء رابط الكتالوج الخاص به.',
+    createStoreModalTitle: 'إنشاء متجر وحساب لصاحبه',
+    editStoreModalTitle: 'تعديل المتجر وحساب المالك',
+    storeModalHint: 'لكل متجر منتجاته وإعداداته ورابطه المستقل تماماً.',
+    fieldSlug: 'رابط المتجر (Slug)',
+    fieldSlugPlaceholder: 'مثال: ahmed-market',
+    slugPreviewLabel: 'معاينة رابط العملاء',
+    ownerAccountSection: 'بيانات دخول صاحب المتجر',
+    fieldOwnerUsername: 'اسم حساب صاحب المتجر',
+    fieldOwnerUsernamePlaceholder: 'مثال: ahmed_shop',
+    fieldOwnerPassword: 'كلمة مرور صاحب المتجر',
+    fieldOwnerPasswordNew: 'إعادة تعيين كلمة مرور المالك',
+    ownerPasswordCreateHint: '6 أحرف على الأقل. شاركها مع صاحب المتجر لتسجيل الدخول.',
+    ownerPasswordEditHint: 'اتركه فارغاً للإبقاء على كلمة المرور الحالية (6 أحرف على الأقل للتغيير).',
+    storeActiveToggle: 'المتجر نشط',
+    storeActiveToggleDesc: 'المتاجر المتوقفة لا يمكن للعملاء تصفحها ولا يمكن لصاحبها الدخول.',
+    createStoreBtn: 'إنشاء المتجر',
+    storeCreatedToast: 'تم إنشاء المتجر وحساب صاحبه بنجاح!',
+    storeUpdatedToast: 'تم تحديث بيانات المتجر',
+    storeActivatedToast: 'تم تفعيل المتجر',
+    storeSuspendedToast: 'تم إيقاف المتجر',
+    storeDeletedToast: 'تم حذف المتجر وجميع منتجاته',
+    deleteStoreConfirmTitle: 'حذف هذا المتجر نهائياً؟',
+    deleteStoreConfirmDesc:
+      'سيتم حذف المتجر وحساب صاحبه وجميع المنتجات والصور المرفوعة نهائياً ولا يمكن التراجع عن ذلك.',
   },
 } as const;
 

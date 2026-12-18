@@ -7,8 +7,7 @@ import {
   Eye,
   EyeOff,
   ImageOff,
-  KeyRound,
-  Lock,
+  Link2,
   LogOut,
   Package,
   PackagePlus,
@@ -19,7 +18,6 @@ import {
   Store,
   Tag,
   Trash2,
-  User,
   X,
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
@@ -46,19 +44,12 @@ const DEFAULT_SETTINGS: StoreSettings = {
 type AdminTab = 'items' | 'settings';
 type VisibilityFilter = 'all' | 'visible' | 'hidden';
 
-export function AdminPage({ onNavigateCatalog }: { onNavigateCatalog: () => void }) {
-  const { t } = useLanguage();
+export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }) {
+  const { lang, t } = useLanguage();
 
   // Auth state
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [admin, setAdmin] = useState<AdminUser | null>(null);
-
-  // Login form state
-  const [loginUsername, setLoginUsername] = useState('');
-  const [loginPassword, setLoginPassword] = useState('');
-  const [showLoginPassword, setShowLoginPassword] = useState(false);
-  const [loginLoading, setLoginLoading] = useState(false);
-  const [loginError, setLoginError] = useState<string | null>(null);
 
   // Dashboard data state
   const [activeTab, setActiveTab] = useState<AdminTab>('items');
@@ -130,16 +121,22 @@ export function AdminPage({ onNavigateCatalog }: { onNavigateCatalog: () => void
     api
       .getMe()
       .then((res) => {
-        if (res.authenticated && res.admin) {
-          setAdmin(res.admin);
-          setCredUsername(res.admin.username);
+        if (!res.authenticated || !res.admin) {
+          onNavigate('/');
+          return;
         }
+        if (res.admin.role === 'super_admin') {
+          onNavigate('/super-admin');
+          return;
+        }
+        setAdmin(res.admin);
+        setCredUsername(res.admin.username);
       })
       .catch(() => {
-        // Not logged in
+        onNavigate('/');
       })
       .finally(() => setCheckingAuth(false));
-  }, []);
+  }, [onNavigate]);
 
   useEffect(() => {
     if (admin) {
@@ -147,40 +144,29 @@ export function AdminPage({ onNavigateCatalog }: { onNavigateCatalog: () => void
     }
   }, [admin, loadDashboardData]);
 
-  const handleLogin = async (e: FormEvent) => {
-    e.preventDefault();
-    setLoginError(null);
-    setLoginLoading(true);
-    try {
-      const res = await api.login(loginUsername, loginPassword);
-      setAdmin(res.admin);
-      setCredUsername(res.admin.username);
-      setLoginPassword('');
-    } catch (err) {
-      setLoginError(err instanceof Error ? err.message : t.errorGeneric);
-    } finally {
-      setLoginLoading(false);
-    }
-  };
+  const storeSlug = settings.slug || admin?.storeSlug || '';
+  const clientCatalogPath = storeSlug ? `/s/${storeSlug}` : '/';
+  const clientCatalogUrl = `${window.location.origin}${clientCatalogPath}`;
+
+  const displayStoreName =
+    lang === 'ar'
+      ? settings.storeNameAr || settings.storeName
+      : settings.storeName || settings.storeNameAr;
 
   const handleLogout = async () => {
     try {
       await api.logout();
     } finally {
-      setAdmin(null);
-      setItems([]);
-      setActiveTab('items');
+      onNavigate('/');
     }
   };
 
   const handleCopyClientLink = async () => {
-    const catalogUrl = `${window.location.origin}/`;
     try {
-      await navigator.clipboard.writeText(catalogUrl);
+      await navigator.clipboard.writeText(clientCatalogUrl);
       showToast(t.linkCopied);
     } catch {
-      // Fallback copy prompt
-      window.prompt(t.copyLink, catalogUrl);
+      window.prompt(t.copyLink, clientCatalogUrl);
     }
   };
 
@@ -209,7 +195,6 @@ export function AdminPage({ onNavigateCatalog }: { onNavigateCatalog: () => void
         setItems((prev) => [res.item, ...prev]);
         showToast(t.itemCreatedToast);
       }
-      // Refresh categories smoothly from current items
       setItemModalOpen(false);
       setEditingItem(null);
       const refreshed = await api.getAdminItems();
@@ -309,7 +294,7 @@ export function AdminPage({ onNavigateCatalog }: { onNavigateCatalog: () => void
     });
   }, [items, searchQuery, visibilityFilter, categoryFilter]);
 
-  if (checkingAuth) {
+  if (checkingAuth || !admin) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50">
         <div className="text-sm font-medium text-slate-500">{t.loading}</div>
@@ -317,154 +302,49 @@ export function AdminPage({ onNavigateCatalog }: { onNavigateCatalog: () => void
     );
   }
 
-  // Login screen
-  if (!admin) {
-    return (
-      <div className="flex min-h-screen flex-col bg-slate-50">
-        <div className="flex items-center justify-between px-4 py-4 sm:px-6">
-          <a
-            href="/"
-            onClick={(e) => {
-              e.preventDefault();
-              onNavigateCatalog();
-            }}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 transition hover:text-emerald-700"
-          >
-            <Store className="h-4 w-4" />
-            <span>{t.backToCatalog}</span>
-          </a>
-          <LanguageToggle />
-        </div>
-
-        <div className="flex flex-1 items-center justify-center px-4 py-8">
-          <div className="w-full max-w-md rounded-3xl border border-slate-200/90 bg-white p-7 shadow-xl shadow-slate-200/50 sm:p-8">
-            <div className="mb-6 flex flex-col items-center text-center">
-              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
-                <Lock className="h-6 w-6" />
-              </div>
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
-                {t.adminPortal}
-              </span>
-              <h1 className="mt-1 text-2xl font-extrabold text-slate-900">
-                {t.adminLoginTitle}
-              </h1>
-              <p className="mt-1.5 text-sm text-slate-500">{t.adminLoginSubtitle}</p>
-            </div>
-
-            <form onSubmit={handleLogin} className="space-y-4">
-              {loginError && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
-                  {loginError}
-                </div>
-              )}
-
-              <div>
-                <label
-                  htmlFor="login-username"
-                  className="mb-1.5 block text-xs font-semibold text-slate-700"
-                >
-                  {t.accountName}
-                </label>
-                <div className="relative">
-                  <User className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                  <input
-                    id="login-username"
-                    type="text"
-                    required
-                    autoComplete="username"
-                    value={loginUsername}
-                    onChange={(e) => setLoginUsername(e.target.value)}
-                    placeholder={t.accountNamePlaceholder}
-                    className="w-full rounded-xl border border-slate-200 bg-white py-2.5 ps-10 pe-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="login-password"
-                  className="mb-1.5 block text-xs font-semibold text-slate-700"
-                >
-                  {t.password}
-                </label>
-                <div className="relative">
-                  <KeyRound className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                  <input
-                    id="login-password"
-                    type={showLoginPassword ? 'text' : 'password'}
-                    required
-                    autoComplete="current-password"
-                    value={loginPassword}
-                    onChange={(e) => setLoginPassword(e.target.value)}
-                    placeholder={t.passwordPlaceholder}
-                    className="w-full rounded-xl border border-slate-200 bg-white py-2.5 ps-10 pe-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowLoginPassword((prev) => !prev)}
-                    className="absolute end-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                    tabIndex={-1}
-                  >
-                    {showLoginPassword ? (
-                      <EyeOff className="h-4 w-4" />
-                    ) : (
-                      <Eye className="h-4 w-4" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={loginLoading}
-                className="mt-2 w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99] disabled:opacity-50"
-              >
-                {loginLoading ? t.signingIn : t.signIn}
-              </button>
-            </form>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // Authenticated Admin Dashboard
   return (
     <div className="min-h-screen bg-slate-50 pb-16">
       {/* Top Navbar */}
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs">
               <Store className="h-5 w-5" />
             </div>
-            <div>
-              <h1 className="text-base font-extrabold text-slate-900 sm:text-lg">
-                {t.dashboardTitle}
+            <div className="min-w-0">
+              <h1 className="truncate text-base font-extrabold text-slate-900 sm:text-lg">
+                {displayStoreName || t.dashboardTitle}
               </h1>
-              <p className="text-xs text-slate-500">@{admin.username}</p>
+              <p className="truncate text-xs text-slate-500">
+                @{admin.username}
+                {storeSlug ? ` · /s/${storeSlug}` : ''}
+              </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={handleCopyClientLink}
-              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100"
-            >
-              <Copy className="h-3.5 w-3.5" />
-              <span>{t.copyLink}</span>
-            </button>
+            {storeSlug && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleCopyClientLink}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  <span>{t.copyLink}</span>
+                </button>
 
-            <a
-              href="/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{t.openCatalog}</span>
-            </a>
+                <a
+                  href={clientCatalogPath}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">{t.openCatalog}</span>
+                </a>
+              </>
+            )}
 
             <LanguageToggle compact />
 
@@ -817,262 +697,291 @@ export function AdminPage({ onNavigateCatalog }: { onNavigateCatalog: () => void
 
         {/* STORE & ACCOUNT SETTINGS TAB */}
         {activeTab === 'settings' && (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            {/* Store Settings Card */}
-            <form
-              onSubmit={handleSaveSettings}
-              className="space-y-5 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-2xs lg:col-span-7"
-            >
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-                  <Store className="h-5 w-5" />
-                </div>
-                <div>
-                  <h2 className="text-base font-extrabold text-slate-900">
-                    {t.storeSettingsTitle}
-                  </h2>
-                  <p className="text-xs text-slate-500">{t.storeSettingsDesc}</p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    {t.storeNameEn}
-                  </label>
-                  <input
-                    type="text"
-                    value={settingsForm.storeName}
-                    onChange={(e) =>
-                      setSettingsForm((s) => ({ ...s, storeName: e.target.value }))
-                    }
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    {t.storeNameAr}
-                  </label>
-                  <input
-                    type="text"
-                    dir="rtl"
-                    value={settingsForm.storeNameAr}
-                    onChange={(e) =>
-                      setSettingsForm((s) => ({ ...s, storeNameAr: e.target.value }))
-                    }
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    {t.storeSubtitleEn}
-                  </label>
-                  <input
-                    type="text"
-                    value={settingsForm.storeSubtitle}
-                    onChange={(e) =>
-                      setSettingsForm((s) => ({ ...s, storeSubtitle: e.target.value }))
-                    }
-                    placeholder={t.storeSubtitlePlaceholder}
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    {t.storeSubtitleAr}
-                  </label>
-                  <input
-                    type="text"
-                    dir="rtl"
-                    value={settingsForm.storeSubtitleAr}
-                    onChange={(e) =>
-                      setSettingsForm((s) => ({ ...s, storeSubtitleAr: e.target.value }))
-                    }
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    {t.currencySymbol}
-                  </label>
-                  <input
-                    type="text"
+          <div className="space-y-6">
+            {/* Store Link Banner */}
+            {storeSlug && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-5 py-4">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-800">
+                    <Link2 className="h-4 w-4" />
+                    <span>{t.yourStoreLinkLabel}</span>
+                  </div>
+                  <p
                     dir="ltr"
-                    maxLength={16}
-                    value={settingsForm.currencySymbol}
-                    onChange={(e) =>
-                      setSettingsForm((s) => ({ ...s, currencySymbol: e.target.value }))
-                    }
-                    placeholder="$"
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    {t.currencyPosition}
-                  </label>
-                  <select
-                    value={settingsForm.currencyPosition}
-                    onChange={(e) =>
-                      setSettingsForm((s) => ({
-                        ...s,
-                        currencyPosition: e.target.value === 'after' ? 'after' : 'before',
-                      }))
-                    }
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    className="mt-0.5 truncate text-start font-mono text-sm font-semibold text-emerald-950"
                   >
-                    <option value="before">{t.currencyBefore}</option>
-                    <option value="after">{t.currencyAfter}</option>
-                  </select>
+                    {clientCatalogUrl}
+                  </p>
                 </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    {t.whatsappNumber}
-                  </label>
-                  <input
-                    type="tel"
-                    dir="ltr"
-                    value={settingsForm.whatsappNumber}
-                    onChange={(e) =>
-                      setSettingsForm((s) => ({ ...s, whatsappNumber: e.target.value }))
-                    }
-                    placeholder={t.whatsappPlaceholder}
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                  />
-                  <p className="mt-1 text-[11px] text-slate-400">{t.whatsappHint}</p>
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    {t.phoneNumber}
-                  </label>
-                  <input
-                    type="tel"
-                    dir="ltr"
-                    value={settingsForm.phoneNumber}
-                    onChange={(e) =>
-                      setSettingsForm((s) => ({ ...s, phoneNumber: e.target.value }))
-                    }
-                    placeholder={t.phonePlaceholder}
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                  />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    {t.defaultLanguage}
-                  </label>
-                  <select
-                    value={settingsForm.defaultLanguage}
-                    onChange={(e) =>
-                      setSettingsForm((s) => ({
-                        ...s,
-                        defaultLanguage: e.target.value === 'ar' ? 'ar' : 'en',
-                      }))
-                    }
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                  >
-                    <option value="en">{t.langEnglish}</option>
-                    <option value="ar">{t.langArabic}</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex justify-end pt-2">
                 <button
-                  type="submit"
-                  disabled={settingsSaving}
-                  className="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-emerald-700 disabled:opacity-50"
+                  type="button"
+                  onClick={handleCopyClientLink}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700"
                 >
-                  {settingsSaving ? t.saving : t.saveStoreSettings}
+                  <Copy className="h-3.5 w-3.5" />
+                  <span>{t.copyLink}</span>
                 </button>
               </div>
-            </form>
+            )}
 
-            {/* Admin Account & Security Card */}
-            <form
-              onSubmit={handleSaveCredentials}
-              className="flex flex-col justify-between space-y-5 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-2xs lg:col-span-5"
-            >
-              <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              {/* Store Settings Card */}
+              <form
+                onSubmit={handleSaveSettings}
+                className="space-y-5 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-2xs lg:col-span-7"
+              >
                 <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
-                    <ShieldCheck className="h-5 w-5" />
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                    <Store className="h-5 w-5" />
                   </div>
                   <div>
                     <h2 className="text-base font-extrabold text-slate-900">
-                      {t.accountSecurityTitle}
+                      {t.storeSettingsTitle}
                     </h2>
-                    <p className="text-xs text-slate-500">{t.accountSecurityDesc}</p>
+                    <p className="text-xs text-slate-500">{t.storeSettingsDesc}</p>
                   </div>
                 </div>
 
-                {credError && (
-                  <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
-                    {credError}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      {t.storeNameEn}
+                    </label>
+                    <input
+                      type="text"
+                      value={settingsForm.storeName}
+                      onChange={(e) =>
+                        setSettingsForm((s) => ({ ...s, storeName: e.target.value }))
+                      }
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    />
                   </div>
-                )}
 
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    {t.newAccountName}
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    minLength={3}
-                    maxLength={50}
-                    value={credUsername}
-                    onChange={(e) => setCredUsername(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                  />
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      {t.storeNameAr}
+                    </label>
+                    <input
+                      type="text"
+                      dir="rtl"
+                      value={settingsForm.storeNameAr}
+                      onChange={(e) =>
+                        setSettingsForm((s) => ({ ...s, storeNameAr: e.target.value }))
+                      }
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      {t.storeSubtitleEn}
+                    </label>
+                    <input
+                      type="text"
+                      value={settingsForm.storeSubtitle}
+                      onChange={(e) =>
+                        setSettingsForm((s) => ({ ...s, storeSubtitle: e.target.value }))
+                      }
+                      placeholder={t.storeSubtitlePlaceholder}
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      {t.storeSubtitleAr}
+                    </label>
+                    <input
+                      type="text"
+                      dir="rtl"
+                      value={settingsForm.storeSubtitleAr}
+                      onChange={(e) =>
+                        setSettingsForm((s) => ({ ...s, storeSubtitleAr: e.target.value }))
+                      }
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      {t.currencySymbol}
+                    </label>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      maxLength={16}
+                      value={settingsForm.currencySymbol}
+                      onChange={(e) =>
+                        setSettingsForm((s) => ({ ...s, currencySymbol: e.target.value }))
+                      }
+                      placeholder="$"
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      {t.currencyPosition}
+                    </label>
+                    <select
+                      value={settingsForm.currencyPosition}
+                      onChange={(e) =>
+                        setSettingsForm((s) => ({
+                          ...s,
+                          currencyPosition:
+                            e.target.value === 'after' ? 'after' : 'before',
+                        }))
+                      }
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    >
+                      <option value="before">{t.currencyBefore}</option>
+                      <option value="after">{t.currencyAfter}</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      {t.whatsappNumber}
+                    </label>
+                    <input
+                      type="tel"
+                      dir="ltr"
+                      value={settingsForm.whatsappNumber}
+                      onChange={(e) =>
+                        setSettingsForm((s) => ({ ...s, whatsappNumber: e.target.value }))
+                      }
+                      placeholder={t.whatsappPlaceholder}
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    />
+                    <p className="mt-1 text-[11px] text-slate-400">{t.whatsappHint}</p>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      {t.phoneNumber}
+                    </label>
+                    <input
+                      type="tel"
+                      dir="ltr"
+                      value={settingsForm.phoneNumber}
+                      onChange={(e) =>
+                        setSettingsForm((s) => ({ ...s, phoneNumber: e.target.value }))
+                      }
+                      placeholder={t.phonePlaceholder}
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      {t.defaultLanguage}
+                    </label>
+                    <select
+                      value={settingsForm.defaultLanguage}
+                      onChange={(e) =>
+                        setSettingsForm((s) => ({
+                          ...s,
+                          defaultLanguage: e.target.value === 'ar' ? 'ar' : 'en',
+                        }))
+                      }
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    >
+                      <option value="en">{t.langEnglish}</option>
+                      <option value="ar">{t.langArabic}</option>
+                    </select>
+                  </div>
                 </div>
 
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    {t.currentPassword}
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    autoComplete="current-password"
-                    value={credCurrentPassword}
-                    onChange={(e) => setCredCurrentPassword(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                  />
+                <div className="flex justify-end pt-2">
+                  <button
+                    type="submit"
+                    disabled={settingsSaving}
+                    className="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-emerald-700 disabled:opacity-50"
+                  >
+                    {settingsSaving ? t.saving : t.saveStoreSettings}
+                  </button>
+                </div>
+              </form>
+
+              {/* Store Owner Account & Security Card */}
+              <form
+                onSubmit={handleSaveCredentials}
+                className="flex flex-col justify-between space-y-5 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-2xs lg:col-span-5"
+              >
+                <div className="space-y-4">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+                      <ShieldCheck className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h2 className="text-base font-extrabold text-slate-900">
+                        {t.accountSecurityTitle}
+                      </h2>
+                      <p className="text-xs text-slate-500">{t.accountSecurityDesc}</p>
+                    </div>
+                  </div>
+
+                  {credError && (
+                    <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+                      {credError}
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      {t.newAccountName}
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      minLength={3}
+                      maxLength={50}
+                      value={credUsername}
+                      onChange={(e) => setCredUsername(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      {t.currentPassword}
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      autoComplete="current-password"
+                      value={credCurrentPassword}
+                      onChange={(e) => setCredCurrentPassword(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      {t.newPassword}
+                    </label>
+                    <input
+                      type="password"
+                      autoComplete="new-password"
+                      value={credNewPassword}
+                      onChange={(e) => setCredNewPassword(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                    />
+                    <p className="mt-1 text-[11px] text-slate-400">{t.newPasswordHint}</p>
+                  </div>
                 </div>
 
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    {t.newPassword}
-                  </label>
-                  <input
-                    type="password"
-                    autoComplete="new-password"
-                    value={credNewPassword}
-                    onChange={(e) => setCredNewPassword(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                  />
-                  <p className="mt-1 text-[11px] text-slate-400">{t.newPasswordHint}</p>
+                <div className="flex justify-end pt-2">
+                  <button
+                    type="submit"
+                    disabled={credSaving}
+                    className="rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-slate-800 disabled:opacity-50"
+                  >
+                    {credSaving ? t.saving : t.updateCredentials}
+                  </button>
                 </div>
-              </div>
-
-              <div className="flex justify-end pt-2">
-                <button
-                  type="submit"
-                  disabled={credSaving}
-                  className="rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-slate-800 disabled:opacity-50"
-                >
-                  {credSaving ? t.saving : t.updateCredentials}
-                </button>
-              </div>
-            </form>
+              </form>
+            </div>
           </div>
         )}
       </main>

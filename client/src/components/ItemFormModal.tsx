@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react';
-import { ImagePlus, Trash2, Upload, X } from 'lucide-react';
+import { ImagePlus, Loader2, Trash2, Upload, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { compressImageFile } from '../lib/image';
 import type { AdminItem, StoreSettings } from '../types';
 
 interface ItemFormModalProps {
@@ -38,6 +39,7 @@ export function ItemFormModal({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [removeImage, setRemoveImage] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [optimizing, setOptimizing] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -59,6 +61,7 @@ export function ItemFormModal({
     setPreviewUrl(editingItem?.imageUrl ?? null);
     setRemoveImage(false);
     setIsDragging(false);
+    setOptimizing(false);
   }, [open, editingItem]);
 
   useEffect(() => {
@@ -80,14 +83,20 @@ export function ItemFormModal({
 
   if (!open) return null;
 
-  const handleFileSelected = (file: File | null | undefined) => {
+  const handleFileSelected = async (file: File | null | undefined) => {
     if (!file) return;
-    if (previewUrl && previewUrl.startsWith('blob:')) {
-      URL.revokeObjectURL(previewUrl);
+    setOptimizing(true);
+    try {
+      const optimized = await compressImageFile(file);
+      if (previewUrl && previewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(previewUrl);
+      }
+      setSelectedFile(optimized);
+      setPreviewUrl(URL.createObjectURL(optimized));
+      setRemoveImage(false);
+    } finally {
+      setOptimizing(false);
     }
-    setSelectedFile(file);
-    setPreviewUrl(URL.createObjectURL(file));
-    setRemoveImage(false);
   };
 
   const handleRemoveImage = () => {
@@ -107,12 +116,13 @@ export function ItemFormModal({
     setIsDragging(false);
     const file = e.dataTransfer.files?.[0];
     if (file && file.type.startsWith('image/')) {
-      handleFileSelected(file);
+      void handleFileSelected(file);
     }
   };
 
   const handleFormSubmit = (e: FormEvent) => {
     e.preventDefault();
+    if (optimizing) return;
     const formData = new FormData();
     formData.append('name', name);
     formData.append('category', category);
@@ -179,15 +189,20 @@ export function ItemFormModal({
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
                 className="hidden"
-                onChange={(e) => handleFileSelected(e.target.files?.[0])}
+                onChange={(e) => void handleFileSelected(e.target.files?.[0])}
               />
 
-              {previewUrl ? (
+              {optimizing ? (
+                <div className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 py-8 text-xs font-semibold text-slate-600">
+                  <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
+                  <span>{t.optimizingImage}</span>
+                </div>
+              ) : previewUrl ? (
                 <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
                   <img
                     src={previewUrl}
                     alt="Preview"
-                    className="max-h-56 w-full object-contain bg-slate-100"
+                    className="max-h-56 w-full bg-slate-100 object-contain"
                   />
                   <div className="flex items-center justify-end gap-2 border-t border-slate-200/80 bg-white px-3 py-2">
                     <button
@@ -394,7 +409,7 @@ export function ItemFormModal({
             </button>
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || optimizing}
               className="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-emerald-700 disabled:opacity-50"
             >
               {saving

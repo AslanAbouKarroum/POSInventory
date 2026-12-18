@@ -13,7 +13,7 @@ import {
   deleteOtherSessions,
   deleteSession,
   getSessionAdmin,
-  requireAdmin,
+  requireAuth,
   setSessionCookie,
 } from '../auth.js';
 
@@ -42,6 +42,18 @@ function clearLoginRateLimit(ip) {
   loginAttempts.delete(ip);
 }
 
+function toClientAdmin(admin) {
+  return {
+    id: admin.id,
+    username: admin.username,
+    role: admin.role,
+    storeId: admin.storeId,
+    storeSlug: admin.storeSlug,
+    storeName: admin.storeName,
+    mustChangePassword: Boolean(admin.mustChangePassword),
+  };
+}
+
 router.get(
   '/me',
   asyncHandler(async (req, res) => {
@@ -52,11 +64,7 @@ router.get(
     }
     res.json({
       authenticated: true,
-      admin: {
-        id: admin.id,
-        username: admin.username,
-        mustChangePassword: admin.mustChangePassword,
-      },
+      admin: toClientAdmin(admin),
     });
   })
 );
@@ -81,7 +89,9 @@ router.post(
     const supabase = getSupabase();
     const { data: candidates, error } = await supabase
       .from('admins')
-      .select('id, username, password_hash, must_change_password')
+      .select(
+        'id, username, password_hash, role, store_id, must_change_password, stores(id, slug, store_name, is_active)'
+      )
       .ilike('username', escapeLikePattern(username));
 
     if (error) {
@@ -96,6 +106,13 @@ router.post(
       return res.status(401).json({ error: 'Invalid account name or password.' });
     }
 
+    const storeRow = Array.isArray(admin.stores) ? admin.stores[0] : admin.stores;
+    if (admin.role === 'store_owner' && (!storeRow || storeRow.is_active === false)) {
+      return res.status(403).json({
+        error: 'This store account is currently suspended. Please contact the administrator.',
+      });
+    }
+
     clearLoginRateLimit(ip);
     const { rawToken, maxAgeMs } = await createSession(admin.id);
     setSessionCookie(req, res, rawToken, maxAgeMs);
@@ -105,6 +122,10 @@ router.post(
       admin: {
         id: admin.id,
         username: admin.username,
+        role: admin.role === 'super_admin' ? 'super_admin' : 'store_owner',
+        storeId: admin.store_id ?? null,
+        storeSlug: storeRow?.slug ?? null,
+        storeName: storeRow?.store_name ?? null,
         mustChangePassword: Boolean(admin.must_change_password),
       },
     });
@@ -123,7 +144,7 @@ router.post(
 
 router.put(
   '/credentials',
-  requireAdmin,
+  requireAuth,
   asyncHandler(async (req, res) => {
     const currentPassword =
       typeof req.body?.currentPassword === 'string' ? req.body.currentPassword : '';
@@ -144,7 +165,7 @@ router.put(
       .maybeSingle();
 
     if (fetchError) {
-      throw new Error(`Failed to fetch admin account: ${fetchError.message}`);
+      throw new Error(`Failed to fetch account: ${fetchError.message}`);
     }
 
     if (!admin || !verifyPassword(currentPassword, admin.password_hash)) {
@@ -202,7 +223,7 @@ router.put(
     res.json({
       ok: true,
       admin: {
-        id: admin.id,
+        ...toClientAdmin(req.admin),
         username: targetUsername,
         mustChangePassword: false,
       },

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { asyncHandler, getSupabase } from '../supabase.js';
-import { requireAdmin } from '../auth.js';
+import { requireStoreOwner } from '../auth.js';
 import {
   removeFromSupabaseStorage,
   uploadImage,
@@ -8,7 +8,7 @@ import {
 } from '../upload.js';
 
 const router = Router();
-router.use(requireAdmin);
+router.use(requireStoreOwner);
 
 function normalizeOptionalText(value, maxLength = 2000) {
   if (typeof value !== 'string') return null;
@@ -63,13 +63,16 @@ function handleUpload(req, res, next) {
 
 router.get(
   '/',
-  asyncHandler(async (_req, res) => {
+  asyncHandler(async (req, res) => {
+    const storeId = req.admin.storeId;
     const supabase = getSupabase();
+
     const { data, error } = await supabase
       .from('items')
       .select(
         'id, name, description, price_per_item, price_per_box, category, image_url, is_visible, created_at, updated_at'
       )
+      .eq('store_id', storeId)
       .order('id', { ascending: false });
 
     if (error) {
@@ -98,6 +101,7 @@ router.post(
   '/',
   handleUpload,
   asyncHandler(async (req, res) => {
+    const storeId = req.admin.storeId;
     const name = normalizeOptionalText(req.body?.name, 160);
     const description = normalizeOptionalText(req.body?.description, 2000);
     const category = normalizeOptionalText(req.body?.category, 80);
@@ -129,13 +133,14 @@ router.post(
 
     let uploaded = null;
     if (req.file) {
-      uploaded = await uploadToSupabaseStorage(req.file);
+      uploaded = await uploadToSupabaseStorage(req.file, storeId);
     }
 
     const supabase = getSupabase();
     const { data: created, error } = await supabase
       .from('items')
       .insert({
+        store_id: storeId,
         name,
         description,
         price_per_item: itemPriceRes.value,
@@ -163,6 +168,7 @@ router.put(
   '/:id',
   handleUpload,
   asyncHandler(async (req, res) => {
+    const storeId = req.admin.storeId;
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
       return res.status(400).json({ error: 'Invalid item ID.' });
@@ -173,6 +179,7 @@ router.put(
       .from('items')
       .select('*')
       .eq('id', id)
+      .eq('store_id', storeId)
       .maybeSingle();
 
     if (fetchError) {
@@ -216,7 +223,7 @@ router.put(
 
     let uploaded = null;
     if (req.file) {
-      uploaded = await uploadToSupabaseStorage(req.file);
+      uploaded = await uploadToSupabaseStorage(req.file, storeId);
     }
 
     let nextImageUrl = existing.image_url;
@@ -243,6 +250,7 @@ router.put(
         updated_at: new Date().toISOString(),
       })
       .eq('id', id)
+      .eq('store_id', storeId)
       .select()
       .single();
 
@@ -253,7 +261,6 @@ router.put(
       throw new Error(`Failed to update item: ${updateError.message}`);
     }
 
-    // Remove previous image from Supabase Storage if it was replaced or deleted
     if (existing.image_path && existing.image_path !== nextImagePath) {
       await removeFromSupabaseStorage(existing.image_path);
     }
@@ -265,6 +272,7 @@ router.put(
 router.patch(
   '/:id/visibility',
   asyncHandler(async (req, res) => {
+    const storeId = req.admin.storeId;
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
       return res.status(400).json({ error: 'Invalid item ID.' });
@@ -275,6 +283,7 @@ router.patch(
       .from('items')
       .select('id, is_visible')
       .eq('id', id)
+      .eq('store_id', storeId)
       .maybeSingle();
 
     if (fetchError) {
@@ -296,6 +305,7 @@ router.patch(
         updated_at: new Date().toISOString(),
       })
       .eq('id', id)
+      .eq('store_id', storeId)
       .select()
       .single();
 
@@ -310,6 +320,7 @@ router.patch(
 router.delete(
   '/:id',
   asyncHandler(async (req, res) => {
+    const storeId = req.admin.storeId;
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
       return res.status(400).json({ error: 'Invalid item ID.' });
@@ -320,6 +331,7 @@ router.delete(
       .from('items')
       .select('id, image_path')
       .eq('id', id)
+      .eq('store_id', storeId)
       .maybeSingle();
 
     if (fetchError) {
@@ -329,7 +341,12 @@ router.delete(
       return res.status(404).json({ error: 'Item not found.' });
     }
 
-    const { error: deleteError } = await supabase.from('items').delete().eq('id', id);
+    const { error: deleteError } = await supabase
+      .from('items')
+      .delete()
+      .eq('id', id)
+      .eq('store_id', storeId);
+
     if (deleteError) {
       throw new Error(`Failed to delete item: ${deleteError.message}`);
     }

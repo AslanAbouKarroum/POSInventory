@@ -24,12 +24,13 @@ export const uploadImage = multer({
   },
 });
 
-export async function uploadToSupabaseStorage(file) {
+export async function uploadToSupabaseStorage(file, storeId) {
   if (!file) return null;
 
   const supabase = getSupabase();
   const ext = ALLOWED_MIME_TO_EXT.get(file.mimetype) || '.jpg';
-  const objectPath = `items/${Date.now()}-${crypto.randomBytes(8).toString('hex')}${ext}`;
+  const folder = storeId ? `stores/${storeId}` : 'items';
+  const objectPath = `${folder}/${Date.now()}-${crypto.randomBytes(8).toString('hex')}${ext}`;
 
   const { error } = await supabase.storage
     .from(STORAGE_BUCKET)
@@ -58,5 +59,22 @@ export async function removeFromSupabaseStorage(imagePath) {
     await supabase.storage.from(STORAGE_BUCKET).remove([imagePath]);
   } catch {
     // Ignore storage cleanup errors so DB operations stay reliable
+  }
+}
+
+export async function removeManyFromSupabaseStorage(imagePaths) {
+  const validPaths = (imagePaths || []).filter(
+    (p) => typeof p === 'string' && p.trim().length > 0
+  );
+  if (validPaths.length === 0) return;
+
+  try {
+    const supabase = getSupabase();
+    // Remove in batches of 100
+    for (let i = 0; i < validPaths.length; i += 100) {
+      await supabase.storage.from(STORAGE_BUCKET).remove(validPaths.slice(i, i + 100));
+    }
+  } catch {
+    // Ignore cleanup errors
   }
 }
