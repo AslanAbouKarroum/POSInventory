@@ -88,40 +88,40 @@ export function LandingLoginPage({ onNavigate }: LandingLoginPageProps) {
     <div className="flex min-h-screen flex-col bg-gradient-to-b from-slate-50 via-white to-emerald-50/40">
       {/* Top Bar */}
       <header className="border-b border-slate-200/70 bg-white/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs">
-              <Store className="h-5 w-5" />
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-6 sm:py-4">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-xs sm:h-9 sm:w-9 sm:rounded-xl">
+              <Store className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
-            <span className="text-base font-extrabold tracking-tight text-slate-900">
+            <span className="truncate text-sm font-extrabold tracking-tight text-slate-900 sm:text-base">
               {t.appTitle}
             </span>
           </div>
-          <LanguageToggle />
+          <LanguageToggle compact />
         </div>
       </header>
 
       {/* Main Split Section */}
-      <main className="mx-auto flex w-full max-w-6xl flex-1 items-center px-4 py-10 sm:px-6 lg:py-16">
-        <div className="grid w-full grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 items-center px-3 py-6 sm:px-6 sm:py-10 lg:py-16">
+        <div className="grid w-full grid-cols-1 items-center gap-6 sm:gap-10 lg:grid-cols-12 lg:gap-12">
           {/* Left / Start: Value Proposition */}
-          <div className="space-y-6 lg:col-span-7">
-            <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3.5 py-1 text-xs font-bold text-emerald-800 ring-1 ring-emerald-200/80">
-              <Store className="h-3.5 w-3.5 text-emerald-600" />
+          <div className="min-w-0 space-y-4 sm:space-y-6 lg:col-span-7">
+            <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-800 ring-1 ring-emerald-200/80 sm:px-3.5 sm:text-xs">
+              <Store className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
               <span>{t.landingBadge}</span>
             </span>
 
-            <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
+            <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
               {t.landingHeadline}
             </h1>
 
-            <p className="max-w-xl text-base leading-relaxed text-slate-600">
+            <p className="max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
               {t.landingSubtitle}
             </p>
 
-            <div className="grid grid-cols-1 gap-3.5 pt-2 sm:grid-cols-3">
-              <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-2xs">
-                <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+            <div className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-3 sm:gap-3.5 sm:pt-2">
+              <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-3.5 shadow-2xs sm:p-4">
+                <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 sm:mb-2.5 sm:h-9 sm:w-9">
                   <Link2 className="h-4 w-4" />
                 </div>
                 <h2 className="text-sm font-bold text-slate-900">
@@ -132,8 +132,8 @@ export function LandingLoginPage({ onNavigate }: LandingLoginPageProps) {
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-2xs">
-                <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+              <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-3.5 shadow-2xs sm:p-4">
+                <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 sm:mb-2.5 sm:h-9 sm:w-9">
                   <Tag className="h-4 w-4" />
                 </div>
                 <h2 className="text-sm font-bold text-slate-900">
@@ -144,8 +144,8 @@ export function LandingLoginPage({ onNavigate }: LandingLoginPageProps) {
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-2xs">
-                <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+              <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-3.5 shadow-2xs sm:p-4">
+                <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 sm:mb-2.5 sm:h-9 sm:w-9">
                   <Smartphone className="h-4 w-4" />
                 </div>
                 <h2 className="text-sm font-bold text-slate-900">
@@ -159,8 +159,8 @@ export function LandingLoginPage({ onNavigate }: LandingLoginPageProps) {
           </div>
 
           {/* Right / End: Unified Login Card */}
-          <div className="lg:col-span-5">
-            <div className="rounded-3xl border border-slate-200/90 bg-white p-7 shadow-xl shadow-slate-200/50 sm:p-8">
+          <div className="min-w-0 lg:col-span-5">
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xl shadow-slate-200/50 sm:rounded-3xl sm:p-8">
               <div className="mb-6 flex flex-col items-center text-center">
                 <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-sm">
                   <Lock className="h-5 w-5" />

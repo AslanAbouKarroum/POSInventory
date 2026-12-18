@@ -266,29 +266,30 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
       }`}
     >
       {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs">
-              <Store className="h-5 w-5" />
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3.5">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-xs sm:h-10 sm:w-10 sm:rounded-xl">
+              <Store className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
             <div className="min-w-0">
-              <h1 className="truncate text-base font-extrabold tracking-tight text-slate-900 sm:text-lg">
+              <h1 className="truncate text-sm font-extrabold tracking-tight text-slate-900 sm:text-lg">
                 {displayStoreName}
               </h1>
               {displaySubtitle && (
-                <p className="truncate text-xs text-slate-500 sm:text-sm">
+                <p className="truncate text-[11px] text-slate-500 sm:text-sm">
                   {displaySubtitle}
                 </p>
               )}
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {phoneHref && (
               <a
                 href={phoneHref}
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white p-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 sm:px-3 sm:py-1.5"
+                aria-label={t.callUs}
               >
                 <Phone className="h-3.5 w-3.5 text-slate-600" />
                 <span className="hidden sm:inline">{t.callUs}</span>
@@ -300,7 +301,8 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
                 href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700"
+                className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 p-2 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 sm:px-3.5 sm:py-1.5"
+                aria-label={t.whatsappOrder}
               >
                 <MessageCircle className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">{t.whatsappOrder}</span>
@@ -313,25 +315,25 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-4 sm:px-6 sm:py-6">
         {/* Search & Categories */}
         {!loading && items.length > 0 && (
-          <div className="mb-6 space-y-3">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="relative max-w-xl flex-1">
-                <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <div className="mb-4 space-y-2.5 sm:mb-6 sm:space-y-3">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+              <div className="relative w-full max-w-xl flex-1">
+                <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={t.searchPlaceholder}
-                  className="w-full rounded-2xl border border-slate-200 bg-white py-2.5 ps-10 pe-10 text-sm text-slate-900 shadow-xs placeholder:text-slate-400 transition focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  className="w-full rounded-xl border border-slate-200 bg-white py-2 ps-9 pe-9 text-sm text-slate-900 shadow-xs placeholder:text-slate-400 transition focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 sm:rounded-2xl sm:py-2.5 sm:ps-10 sm:pe-10"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
-                    className="absolute end-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                    className="absolute end-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
                     aria-label={t.clearFilters}
                   >
                     <X className="h-3.5 w-3.5" />
@@ -339,17 +341,17 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
                 )}
               </div>
 
-              <div className="text-xs font-semibold text-slate-500">
+              <div className="text-[11px] font-semibold text-slate-500 sm:text-xs">
                 {t.itemsCount(filteredItems.length)}
               </div>
             </div>
 
             {categories.length > 0 && (
-              <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setSelectedCategory('__all__')}
-                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                  className={`rounded-full px-3 py-1 text-[11px] font-semibold transition sm:px-3.5 sm:py-1.5 sm:text-xs ${
                     selectedCategory === '__all__'
                       ? 'bg-slate-900 text-white shadow-xs'
                       : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
@@ -362,7 +364,7 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
                     key={cat}
                     type="button"
                     onClick={() => setSelectedCategory(cat)}
-                    className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                    className={`max-w-full truncate rounded-full px-3 py-1 text-[11px] font-semibold transition sm:px-3.5 sm:py-1.5 sm:text-xs ${
                       selectedCategory === cat
                         ? 'bg-emerald-600 text-white shadow-xs'
                         : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
@@ -440,7 +442,7 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
 
         {/* Catalog Grid */}
         {!loading && !error && filteredItems.length > 0 && (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
             {filteredItems.map((item) => (
               <ItemCard
                 key={item.id}
@@ -459,20 +461,20 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
 
       {/* Floating Bottom Order Bar */}
       {ordersEnabled && orderLines.length > 0 && (
-        <div className="fixed inset-x-4 bottom-4 z-40 mx-auto max-w-2xl">
-          <div className="flex items-center justify-between gap-3 rounded-2xl bg-slate-900/95 px-4 py-3 text-white shadow-2xl ring-1 ring-slate-700/80 backdrop-blur-md">
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">
-                <ShoppingBag className="h-5 w-5" />
+        <div className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-2xl sm:inset-x-4 sm:bottom-4">
+          <div className="flex items-center justify-between gap-2.5 rounded-2xl bg-slate-900/95 px-3 py-2.5 text-white shadow-2xl ring-1 ring-slate-700/80 backdrop-blur-md sm:gap-3 sm:px-4 sm:py-3">
+            <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white sm:h-10 sm:w-10">
+                <ShoppingBag className="h-4 w-4 sm:h-5 sm:w-5" />
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-extrabold">
+                <div className="truncate text-xs font-extrabold sm:text-sm">
                   {t.selectedItemsCount(orderLines.length)}
                 </div>
                 {floatingTotals.length > 0 && (
                   <div
                     dir="ltr"
-                    className="truncate text-start text-xs font-semibold text-emerald-300"
+                    className="truncate text-start text-[11px] font-semibold text-emerald-300 sm:text-xs"
                   >
                     {floatingTotals.map((x) => x.formatted).join(' + ')}
                   </div>
@@ -483,7 +485,7 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
             <button
               type="button"
               onClick={() => setOrderModalOpen(true)}
-              className="shrink-0 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-slate-950 shadow-sm transition hover:bg-emerald-400 active:scale-[0.98]"
+              className="shrink-0 whitespace-nowrap rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-extrabold text-slate-950 shadow-sm transition hover:bg-emerald-400 active:scale-[0.98] sm:px-4 sm:py-2.5"
             >
               {t.reviewOrder}
             </button>

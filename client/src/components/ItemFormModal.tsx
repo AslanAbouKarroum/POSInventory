@@ -198,9 +198,9 @@ export function ItemFormModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
-          <div>
-            <h2 className="text-lg font-extrabold text-slate-900">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-3.5 sm:px-6 sm:py-4">
+          <div className="min-w-0">
+            <h2 className="text-base font-extrabold text-slate-900 sm:text-lg">
               {editingItem ? t.editItemTitle : t.addItemTitle}
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">{t.itemFormHint}</p>
@@ -217,8 +217,8 @@ export function ItemFormModal({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleFormSubmit} className="flex flex-1 flex-col overflow-y-auto">
-          <div className="space-y-4 px-6 py-5">
+        <form onSubmit={handleFormSubmit} className="flex flex-1 flex-col overflow-x-hidden overflow-y-auto">
+          <div className="space-y-3.5 px-4 py-4 sm:space-y-4 sm:px-6 sm:py-5">
             {error && (
               <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
                 {error}
@@ -606,7 +606,7 @@ export function ItemFormModal({
           </div>
 
           {/* Sticky Footer */}
-          <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 bg-slate-50/70 px-6 py-4">
+          <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 bg-slate-50/70 px-4 py-3.5 sm:px-6 sm:py-4">
             <button
               type="button"
               disabled={saving}

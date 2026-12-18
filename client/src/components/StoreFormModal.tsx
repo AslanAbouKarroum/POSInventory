@@ -128,9 +128,9 @@ export function StoreFormModal({
         className="flex max-h-[94vh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
-          <div>
-            <h2 className="text-lg font-extrabold text-slate-900">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-3.5 sm:px-6 sm:py-4">
+          <div className="min-w-0">
+            <h2 className="text-base font-extrabold text-slate-900 sm:text-lg">
               {isCreating ? t.createStoreModalTitle : t.editStoreModalTitle}
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">{t.storeModalHint}</p>
@@ -146,8 +146,8 @@ export function StoreFormModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-y-auto">
-          <div className="space-y-4 px-6 py-5">
+        <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-x-hidden overflow-y-auto">
+          <div className="space-y-3.5 px-4 py-4 sm:space-y-4 sm:px-6 sm:py-5">
             {error && (
               <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
                 {error}
@@ -208,10 +208,10 @@ export function StoreFormModal({
                 placeholder={t.fieldSlugPlaceholder}
                 className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-mono focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
               />
-              <div className="mt-1.5 flex items-center gap-1.5 rounded-lg bg-slate-50 px-3 py-1.5 text-[11px] text-slate-600">
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5 rounded-lg bg-slate-50 px-3 py-1.5 text-[11px] text-slate-600">
                 <Link2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
                 <span className="font-medium text-slate-500">{t.slugPreviewLabel}:</span>
-                <span dir="ltr" className="truncate font-mono font-semibold text-emerald-700">
+                <span dir="ltr" className="break-all font-mono font-semibold text-emerald-700">
                   {window.location.origin}/s/{previewSlug}
                 </span>
               </div>
@@ -388,7 +388,7 @@ export function StoreFormModal({
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 bg-slate-50/70 px-6 py-4">
+          <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 bg-slate-50/70 px-4 py-3.5 sm:px-6 sm:py-4">
             <button
               type="button"
               disabled={saving}

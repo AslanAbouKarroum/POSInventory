@@ -143,16 +143,16 @@ export function OrderSummaryModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-              <ShoppingBag className="h-5 w-5" />
+        <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-3.5 sm:px-6 sm:py-4">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 sm:h-10 sm:w-10">
+              <ShoppingBag className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
-            <div>
-              <h2 className="text-lg font-extrabold text-slate-900">
+            <div className="min-w-0">
+              <h2 className="truncate text-base font-extrabold text-slate-900 sm:text-lg">
                 {t.orderSummaryTitle}
               </h2>
-              <p className="text-xs text-slate-500">{t.orderSummarySubtitle}</p>
+              <p className="truncate text-xs text-slate-500">{t.orderSummarySubtitle}</p>
             </div>
           </div>
 
@@ -212,8 +212,8 @@ export function OrderSummaryModal({
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSubmitOrder} className="flex flex-1 flex-col overflow-y-auto">
-            <div className="space-y-4 px-6 py-5">
+          <form onSubmit={handleSubmitOrder} className="flex flex-1 flex-col overflow-x-hidden overflow-y-auto">
+            <div className="space-y-3.5 px-4 py-4 sm:space-y-4 sm:px-6 sm:py-5">
               {error && (
                 <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
                   {error}
@@ -428,7 +428,7 @@ export function OrderSummaryModal({
             </div>
 
             {/* Footer Actions */}
-            <div className="space-y-2.5 border-t border-slate-100 bg-slate-50/70 px-6 py-4">
+            <div className="space-y-2.5 border-t border-slate-100 bg-slate-50/70 px-4 py-3.5 sm:px-6 sm:py-4">
               <div className="flex flex-col gap-2 sm:flex-row">
                 <button
                   type="submit"

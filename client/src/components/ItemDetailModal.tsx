@@ -80,18 +80,18 @@ export function ItemDetailModal({
           <X className="h-5 w-5" />
         </button>
 
-        <div className="overflow-y-auto">
+        <div className="overflow-x-hidden overflow-y-auto">
           {item.imageUrl && (
-            <div className="flex max-h-[45vh] w-full items-center justify-center bg-slate-100">
+            <div className="flex max-h-[42vh] w-full items-center justify-center bg-slate-100">
               <img
                 src={item.imageUrl}
                 alt={item.name || t.appTitle}
-                className="max-h-[45vh] w-full object-contain"
+                className="max-h-[42vh] w-full object-contain"
               />
             </div>
           )}
 
-          <div className="space-y-4 p-6">
+          <div className="space-y-3.5 p-4 sm:space-y-4 sm:p-6">
             {(item.category || item.capacity) && (
               <div className="flex flex-wrap items-center gap-2">
                 {item.category && (
@@ -119,14 +119,14 @@ export function ItemDetailModal({
                 className={`grid gap-3 ${hasBothPrices ? 'grid-cols-2' : 'grid-cols-1'}`}
               >
                 {itemPrice && (
-                  <div className="rounded-2xl bg-slate-50 p-3.5 ring-1 ring-slate-200/80">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                      <Tag className="h-3.5 w-3.5 text-emerald-600" />
-                      <span>{t.pricePerItem}</span>
+                  <div className="min-w-0 rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-200/80 sm:p-3.5">
+                    <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:text-xs">
+                      <Tag className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                      <span className="truncate">{t.pricePerItem}</span>
                     </div>
                     <div
                       dir="ltr"
-                      className="mt-1 text-start text-xl font-extrabold text-slate-900"
+                      className="mt-1 break-words text-start text-lg font-extrabold text-slate-900 sm:text-xl"
                     >
                       {itemPrice}
                     </div>
@@ -134,14 +134,14 @@ export function ItemDetailModal({
                 )}
 
                 {boxPrice && (
-                  <div className="rounded-2xl bg-emerald-50/80 p-3.5 ring-1 ring-emerald-200/80">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-emerald-700">
-                      <Package className="h-3.5 w-3.5 text-emerald-700" />
-                      <span>{t.pricePerBox}</span>
+                  <div className="min-w-0 rounded-2xl bg-emerald-50/80 p-3 ring-1 ring-emerald-200/80 sm:p-3.5">
+                    <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-emerald-700 sm:text-xs">
+                      <Package className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                      <span className="truncate">{t.pricePerBox}</span>
                     </div>
                     <div
                       dir="ltr"
-                      className="mt-1 text-start text-xl font-extrabold text-emerald-950"
+                      className="mt-1 break-words text-start text-lg font-extrabold text-emerald-950 sm:text-xl"
                     >
                       {boxPrice}
                     </div>

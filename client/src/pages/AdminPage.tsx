@@ -379,39 +379,41 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
     <div className="min-h-screen bg-slate-50 pb-16">
       {/* Top Navbar */}
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs">
-              <Store className="h-5 w-5" />
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3.5">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white shadow-xs sm:h-10 sm:w-10 sm:rounded-xl">
+              <Store className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
             <div className="min-w-0">
-              <h1 className="truncate text-base font-extrabold text-slate-900 sm:text-lg">
+              <h1 className="truncate text-sm font-extrabold text-slate-900 sm:text-lg">
                 {displayStoreName || t.dashboardTitle}
               </h1>
-              <p className="truncate text-xs text-slate-500">
+              <p className="truncate text-[11px] text-slate-500 sm:text-xs">
                 @{admin.username}
                 {storeSlug ? ` · /s/${storeSlug}` : ''}
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {storeSlug && (
               <>
                 <button
                   type="button"
                   onClick={handleCopyClientLink}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100"
+                  title={t.copyLink}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 p-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 sm:px-3.5 sm:py-1.5"
                 >
                   <Copy className="h-3.5 w-3.5" />
-                  <span>{t.copyLink}</span>
+                  <span className="hidden sm:inline">{t.copyLink}</span>
                 </button>
 
                 <a
                   href={clientCatalogPath}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                  title={t.openCatalog}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white p-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 sm:px-3 sm:py-1.5"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">{t.openCatalog}</span>
@@ -424,8 +426,9 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white p-2 text-xs font-semibold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 sm:px-3 sm:py-1.5"
               title={t.signOut}
+              aria-label={t.signOut}
             >
               <LogOut className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">{t.signOut}</span>
@@ -434,19 +437,19 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
         </div>
 
         {/* Navigation Tabs */}
-        <div className="mx-auto flex max-w-6xl items-center gap-1 px-4 sm:px-6">
+        <div className="mx-auto grid max-w-6xl grid-cols-3 px-2 sm:flex sm:items-center sm:gap-1 sm:px-6">
           <button
             type="button"
             onClick={() => setActiveTab('items')}
-            className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-bold transition ${
+            className={`inline-flex min-w-0 items-center justify-center gap-1.5 border-b-2 px-1.5 py-2 text-xs font-bold transition sm:justify-start sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm ${
               activeTab === 'items'
                 ? 'border-emerald-600 text-emerald-700'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            <Package className="h-4 w-4" />
-            <span>{t.tabItems}</span>
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
+            <Package className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+            <span className="truncate">{t.tabItems}</span>
+            <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 sm:px-2 sm:text-[11px]">
               {stats.total}
             </span>
           </button>
@@ -454,20 +457,20 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
           <button
             type="button"
             onClick={() => setActiveTab('orders')}
-            className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-bold transition ${
+            className={`inline-flex min-w-0 items-center justify-center gap-1.5 border-b-2 px-1.5 py-2 text-xs font-bold transition sm:justify-start sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm ${
               activeTab === 'orders'
                 ? 'border-emerald-600 text-emerald-700'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            <ClipboardList className="h-4 w-4" />
-            <span>{t.tabOrders}</span>
+            <ClipboardList className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+            <span className="truncate">{t.tabOrders}</span>
             {newOrdersCount > 0 ? (
-              <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white">
+              <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white sm:px-2 sm:text-[11px]">
                 {newOrdersCount}
               </span>
             ) : (
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
+              <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 sm:px-2 sm:text-[11px]">
                 {orders.length}
               </span>
             )}
@@ -476,19 +479,19 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
           <button
             type="button"
             onClick={() => setActiveTab('settings')}
-            className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-bold transition ${
+            className={`inline-flex min-w-0 items-center justify-center gap-1.5 border-b-2 px-1.5 py-2 text-xs font-bold transition sm:justify-start sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm ${
               activeTab === 'settings'
                 ? 'border-emerald-600 text-emerald-700'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            <Settings className="h-4 w-4" />
-            <span>{t.tabSettings}</span>
+            <Settings className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+            <span className="truncate">{t.tabSettings}</span>
           </button>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-6xl px-3 py-4 sm:px-6 sm:py-6">
         {/* Default Password Warning */}
         {admin.mustChangePassword && (
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -512,29 +515,29 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
         {activeTab === 'items' && (
           <div className="space-y-5">
             {/* Stats + Add CTA */}
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="grid grid-cols-3 gap-2.5 sm:flex sm:items-center sm:gap-3">
-                <div className="rounded-2xl border border-slate-200/80 bg-white px-4 py-2.5 shadow-2xs">
-                  <div className="text-[11px] font-semibold text-slate-500">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+              <div className="grid grid-cols-3 gap-2 sm:flex sm:items-center sm:gap-3">
+                <div className="min-w-0 rounded-xl border border-slate-200/80 bg-white px-2.5 py-2 shadow-2xs sm:rounded-2xl sm:px-4 sm:py-2.5">
+                  <div className="truncate text-[10px] font-semibold text-slate-500 sm:text-[11px]">
                     {t.statTotal}
                   </div>
-                  <div className="text-lg font-extrabold text-slate-900">
+                  <div className="text-base font-extrabold text-slate-900 sm:text-lg">
                     {stats.total}
                   </div>
                 </div>
-                <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/50 px-4 py-2.5 shadow-2xs">
-                  <div className="text-[11px] font-semibold text-emerald-700">
+                <div className="min-w-0 rounded-xl border border-emerald-200/80 bg-emerald-50/50 px-2.5 py-2 shadow-2xs sm:rounded-2xl sm:px-4 sm:py-2.5">
+                  <div className="truncate text-[10px] font-semibold text-emerald-700 sm:text-[11px]">
                     {t.statVisible}
                   </div>
-                  <div className="text-lg font-extrabold text-emerald-900">
+                  <div className="text-base font-extrabold text-emerald-900 sm:text-lg">
                     {stats.visible}
                   </div>
                 </div>
-                <div className="rounded-2xl border border-slate-200/80 bg-white px-4 py-2.5 shadow-2xs">
-                  <div className="text-[11px] font-semibold text-slate-500">
+                <div className="min-w-0 rounded-xl border border-slate-200/80 bg-white px-2.5 py-2 shadow-2xs sm:rounded-2xl sm:px-4 sm:py-2.5">
+                  <div className="truncate text-[10px] font-semibold text-slate-500 sm:text-[11px]">
                     {t.statHidden}
                   </div>
-                  <div className="text-lg font-extrabold text-slate-600">
+                  <div className="text-base font-extrabold text-slate-600 sm:text-lg">
                     {stats.hidden}
                   </div>
                 </div>
@@ -543,7 +546,7 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
               <button
                 type="button"
                 onClick={openCreateModal}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99]"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99] sm:rounded-2xl sm:px-5 sm:py-3"
               >
                 <Plus className="h-4 w-4" />
                 <span>{t.addItem}</span>
@@ -552,8 +555,8 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
 
             {/* Search & Filter Toolbar */}
             {items.length > 0 && (
-              <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs md:flex-row md:items-center">
-                <div className="relative flex-1">
+              <div className="flex flex-col gap-2.5 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-2xs sm:gap-3 sm:p-3.5 md:flex-row md:items-center">
+                <div className="relative min-w-0 flex-1">
                   <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
                     type="text"
@@ -574,13 +577,13 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="inline-flex rounded-xl bg-slate-100 p-1">
+                  <div className="grid flex-1 grid-cols-3 rounded-xl bg-slate-100 p-1 sm:inline-flex sm:flex-none">
                     {(['all', 'visible', 'hidden'] as const).map((status) => (
                       <button
                         key={status}
                         type="button"
                         onClick={() => setVisibilityFilter(status)}
-                        className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
+                        className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition sm:px-3 ${
                           visibilityFilter === status
                             ? 'bg-white text-slate-900 shadow-2xs'
                             : 'text-slate-600 hover:text-slate-900'
@@ -599,7 +602,7 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
                     <select
                       value={categoryFilter}
                       onChange={(e) => setCategoryFilter(e.target.value)}
-                      className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-emerald-500 focus:outline-none"
+                      className="w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-emerald-500 focus:outline-none sm:w-auto"
                     >
                       <option value="__all__">{t.allCategories}</option>
                       {categories.map((cat) => (
@@ -659,7 +662,7 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
 
             {/* Items List */}
             {!dataLoading && filteredItems.length > 0 && (
-              <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2.5 sm:gap-3.5 md:grid-cols-2">
                 {filteredItems.map((item) => {
                   const itemPrice = formatPrice(
                     item.pricePerItem,
@@ -675,14 +678,14 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
                   return (
                     <div
                       key={item.id}
-                      className={`flex gap-3.5 rounded-2xl border bg-white p-3.5 shadow-2xs transition ${
+                      className={`flex gap-2.5 rounded-2xl border bg-white p-2.5 shadow-2xs transition sm:gap-3.5 sm:p-3.5 ${
                         item.isVisible
                           ? 'border-slate-200/90'
                           : 'border-slate-200/70 bg-slate-50/70 opacity-75'
                       }`}
                     >
                       {/* Thumbnail */}
-                      <div className="h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-100">
+                      <div className="h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-100 sm:h-24 sm:w-24">
                         {item.imageUrl ? (
                           <img
                             src={item.imageUrl}
@@ -806,15 +809,15 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
 
         {/* ORDERS TAB */}
         {activeTab === 'orders' && (
-          <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="inline-flex rounded-xl bg-white p-1 shadow-2xs ring-1 ring-slate-200/80">
+          <div className="space-y-4 sm:space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="grid flex-1 grid-cols-3 rounded-xl bg-white p-1 shadow-2xs ring-1 ring-slate-200/80 sm:inline-flex sm:flex-none">
                 {(['all', 'new', 'completed'] as const).map((status) => (
                   <button
                     key={status}
                     type="button"
                     onClick={() => setOrdersFilter(status)}
-                    className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+                    className={`truncate rounded-lg px-2 py-1.5 text-[11px] font-semibold transition sm:px-3.5 sm:text-xs ${
                       ordersFilter === status
                         ? 'bg-slate-900 text-white shadow-2xs'
                         : 'text-slate-600 hover:text-slate-900'
@@ -833,7 +836,7 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
                 type="button"
                 disabled={ordersRefreshing}
                 onClick={refreshOrders}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:opacity-50"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:opacity-50"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${ordersRefreshing ? 'animate-spin' : ''}`}
@@ -868,7 +871,7 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
                   return (
                     <div
                       key={order.id}
-                      className={`rounded-2xl border bg-white p-5 shadow-2xs ${
+                      className={`overflow-hidden rounded-2xl border bg-white p-3.5 shadow-2xs sm:p-5 ${
                         order.status === 'new'
                           ? 'border-emerald-200/90'
                           : 'border-slate-200/80 opacity-85'
@@ -1043,15 +1046,15 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
           <div className="space-y-6">
             {/* Store Link Banner */}
             {storeSlug && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-5 py-4">
-                <div className="min-w-0">
+              <div className="flex flex-col gap-3 overflow-hidden rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-4">
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-800">
-                    <Link2 className="h-4 w-4" />
+                    <Link2 className="h-4 w-4 shrink-0" />
                     <span>{t.yourStoreLinkLabel}</span>
                   </div>
                   <p
                     dir="ltr"
-                    className="mt-0.5 truncate text-start font-mono text-sm font-semibold text-emerald-950"
+                    className="mt-0.5 break-all text-start font-mono text-xs font-semibold text-emerald-950 sm:truncate sm:text-sm"
                   >
                     {clientCatalogUrl}
                   </p>
@@ -1059,7 +1062,7 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
                 <button
                   type="button"
                   onClick={handleCopyClientLink}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700"
+                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700"
                 >
                   <Copy className="h-3.5 w-3.5" />
                   <span>{t.copyLink}</span>
@@ -1067,11 +1070,11 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
               </div>
             )}
 
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div className="grid grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-12">
               {/* Store Settings Card */}
               <form
                 onSubmit={handleSaveSettings}
-                className="space-y-5 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-2xs lg:col-span-7"
+                className="min-w-0 space-y-4 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs sm:space-y-5 sm:rounded-3xl sm:p-6 lg:col-span-7"
               >
                 <div className="flex items-start gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
@@ -1353,7 +1356,7 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
               {/* Store Owner Account & Security Card */}
               <form
                 onSubmit={handleSaveCredentials}
-                className="flex flex-col justify-between space-y-5 rounded-3xl border border-slate-200/90 bg-white p-6 shadow-2xs lg:col-span-5"
+                className="flex min-w-0 flex-col justify-between space-y-4 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs sm:space-y-5 sm:rounded-3xl sm:p-6 lg:col-span-5"
               >
                 <div className="space-y-4">
                   <div className="flex items-start gap-3">

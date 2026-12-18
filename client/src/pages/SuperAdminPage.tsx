@@ -250,27 +250,29 @@ export function SuperAdminPage({ onNavigate }: { onNavigate: (path: string) => v
     <div className="min-h-screen bg-slate-50 pb-16">
       {/* Header */}
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs">
-              <ShieldCheck className="h-5 w-5 text-emerald-400" />
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3.5">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white shadow-xs sm:h-10 sm:w-10 sm:rounded-xl">
+              <ShieldCheck className="h-4 w-4 text-emerald-400 sm:h-5 sm:w-5" />
             </div>
-            <div>
-              <h1 className="text-base font-extrabold text-slate-900 sm:text-lg">
+            <div className="min-w-0">
+              <h1 className="truncate text-sm font-extrabold text-slate-900 sm:text-lg">
                 {t.superAdminTitle}
               </h1>
-              <p className="text-xs text-slate-500">
+              <p className="truncate text-[11px] text-slate-500 sm:text-xs">
                 @{admin.username} · {t.superAdminSubtitle}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <LanguageToggle compact />
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+              title={t.signOut}
+              aria-label={t.signOut}
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white p-2 text-xs font-semibold text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 sm:px-3 sm:py-1.5"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">{t.signOut}</span>
@@ -279,19 +281,19 @@ export function SuperAdminPage({ onNavigate }: { onNavigate: (path: string) => v
         </div>
 
         {/* Tabs */}
-        <div className="mx-auto flex max-w-6xl items-center gap-1 px-4 sm:px-6">
+        <div className="mx-auto grid max-w-6xl grid-cols-2 px-2 sm:flex sm:items-center sm:gap-1 sm:px-6">
           <button
             type="button"
             onClick={() => setActiveTab('stores')}
-            className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-bold transition ${
+            className={`inline-flex min-w-0 items-center justify-center gap-1.5 border-b-2 px-2 py-2 text-xs font-bold transition sm:justify-start sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm ${
               activeTab === 'stores'
                 ? 'border-emerald-600 text-emerald-700'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            <Store className="h-4 w-4" />
-            <span>{t.tabStores}</span>
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
+            <Store className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+            <span className="truncate">{t.tabStores}</span>
+            <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 sm:px-2 sm:text-[11px]">
               {stats.totalStores}
             </span>
           </button>
@@ -299,19 +301,19 @@ export function SuperAdminPage({ onNavigate }: { onNavigate: (path: string) => v
           <button
             type="button"
             onClick={() => setActiveTab('security')}
-            className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-bold transition ${
+            className={`inline-flex min-w-0 items-center justify-center gap-1.5 border-b-2 px-2 py-2 text-xs font-bold transition sm:justify-start sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm ${
               activeTab === 'security'
                 ? 'border-emerald-600 text-emerald-700'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
-            <ShieldCheck className="h-4 w-4" />
-            <span>{t.tabSecurity}</span>
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+            <span className="truncate">{t.tabSecurity}</span>
           </button>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-6xl px-3 py-4 sm:px-6 sm:py-6">
         {admin.mustChangePassword && (
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             <div className="flex items-center gap-2.5">
@@ -334,37 +336,37 @@ export function SuperAdminPage({ onNavigate }: { onNavigate: (path: string) => v
         {activeTab === 'stores' && (
           <div className="space-y-5">
             {/* Stats + Create Store Button */}
-            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                <div className="rounded-2xl border border-slate-200/80 bg-white px-4 py-2.5 shadow-2xs">
-                  <div className="text-[11px] font-semibold text-slate-500">
+            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-4">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5">
+                <div className="min-w-0 rounded-xl border border-slate-200/80 bg-white px-3 py-2 shadow-2xs sm:rounded-2xl sm:px-4 sm:py-2.5">
+                  <div className="truncate text-[10px] font-semibold text-slate-500 sm:text-[11px]">
                     {t.statTotalStores}
                   </div>
-                  <div className="text-lg font-extrabold text-slate-900">
+                  <div className="text-base font-extrabold text-slate-900 sm:text-lg">
                     {stats.totalStores}
                   </div>
                 </div>
-                <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/50 px-4 py-2.5 shadow-2xs">
-                  <div className="text-[11px] font-semibold text-emerald-700">
+                <div className="min-w-0 rounded-xl border border-emerald-200/80 bg-emerald-50/50 px-3 py-2 shadow-2xs sm:rounded-2xl sm:px-4 sm:py-2.5">
+                  <div className="truncate text-[10px] font-semibold text-emerald-700 sm:text-[11px]">
                     {t.statActiveStores}
                   </div>
-                  <div className="text-lg font-extrabold text-emerald-900">
+                  <div className="text-base font-extrabold text-emerald-900 sm:text-lg">
                     {stats.activeStores}
                   </div>
                 </div>
-                <div className="rounded-2xl border border-slate-200/80 bg-white px-4 py-2.5 shadow-2xs">
-                  <div className="text-[11px] font-semibold text-slate-500">
+                <div className="min-w-0 rounded-xl border border-slate-200/80 bg-white px-3 py-2 shadow-2xs sm:rounded-2xl sm:px-4 sm:py-2.5">
+                  <div className="truncate text-[10px] font-semibold text-slate-500 sm:text-[11px]">
                     {t.statSuspendedStores}
                   </div>
-                  <div className="text-lg font-extrabold text-slate-600">
+                  <div className="text-base font-extrabold text-slate-600 sm:text-lg">
                     {stats.inactiveStores}
                   </div>
                 </div>
-                <div className="rounded-2xl border border-slate-200/80 bg-white px-4 py-2.5 shadow-2xs">
-                  <div className="text-[11px] font-semibold text-slate-500">
+                <div className="min-w-0 rounded-xl border border-slate-200/80 bg-white px-3 py-2 shadow-2xs sm:rounded-2xl sm:px-4 sm:py-2.5">
+                  <div className="truncate text-[10px] font-semibold text-slate-500 sm:text-[11px]">
                     {t.statPlatformItems}
                   </div>
-                  <div className="text-lg font-extrabold text-slate-900">
+                  <div className="text-base font-extrabold text-slate-900 sm:text-lg">
                     {stats.totalItems}
                   </div>
                 </div>
@@ -373,7 +375,7 @@ export function SuperAdminPage({ onNavigate }: { onNavigate: (path: string) => v
               <button
                 type="button"
                 onClick={openCreateModal}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99]"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99] sm:rounded-2xl sm:px-5 sm:py-3"
               >
                 <Plus className="h-4 w-4" />
                 <span>{t.createStore}</span>
@@ -382,8 +384,8 @@ export function SuperAdminPage({ onNavigate }: { onNavigate: (path: string) => v
 
             {/* Search & Filter */}
             {stores.length > 0 && (
-              <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs sm:flex-row sm:items-center">
-                <div className="relative flex-1">
+              <div className="flex flex-col gap-2.5 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-2xs sm:flex-row sm:items-center sm:gap-3 sm:p-3.5">
+                <div className="relative min-w-0 flex-1">
                   <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
                     type="text"
@@ -403,13 +405,13 @@ export function SuperAdminPage({ onNavigate }: { onNavigate: (path: string) => v
                   )}
                 </div>
 
-                <div className="inline-flex rounded-xl bg-slate-100 p-1">
+                <div className="grid grid-cols-3 rounded-xl bg-slate-100 p-1 sm:inline-flex">
                   {(['all', 'active', 'suspended'] as const).map((status) => (
                     <button
                       key={status}
                       type="button"
                       onClick={() => setStatusFilter(status)}
-                      className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
+                      className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition sm:px-3 ${
                         statusFilter === status
                           ? 'bg-white text-slate-900 shadow-2xs'
                           : 'text-slate-600 hover:text-slate-900'
@@ -482,7 +484,7 @@ export function SuperAdminPage({ onNavigate }: { onNavigate: (path: string) => v
                   return (
                     <div
                       key={store.id}
-                      className={`flex flex-col justify-between gap-4 rounded-2xl border bg-white p-5 shadow-2xs transition ${
+                      className={`flex min-w-0 flex-col justify-between gap-3.5 rounded-2xl border bg-white p-3.5 shadow-2xs transition sm:gap-4 sm:p-5 ${
                         store.isActive
                           ? 'border-slate-200/90'
                           : 'border-slate-200/70 bg-slate-50/70 opacity-80'
