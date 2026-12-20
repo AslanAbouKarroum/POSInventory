@@ -1,5 +1,10 @@
 import { Router } from 'express';
-import { asyncHandler, getSupabase, serializeStore } from '../supabase.js';
+import {
+  asyncHandler,
+  getSupabase,
+  normalizeExchangeRates,
+  serializeStore,
+} from '../supabase.js';
 import { requireStoreOwner } from '../auth.js';
 
 const router = Router();
@@ -40,6 +45,7 @@ router.put(
     const storeSubtitleAr = cleanString(req.body?.storeSubtitleAr, 240);
     const currencySymbol = cleanString(req.body?.currencySymbol, 16) || '$';
     const currencyPosition = req.body?.currencyPosition === 'after' ? 'after' : 'before';
+    const exchangeRates = normalizeExchangeRates(req.body?.exchangeRates, currencySymbol);
     const whatsappNumber = cleanString(req.body?.whatsappNumber, 32);
     const phoneNumber = cleanString(req.body?.phoneNumber, 32);
     const defaultLanguage = req.body?.defaultLanguage === 'ar' ? 'ar' : 'en';
@@ -59,6 +65,7 @@ router.put(
         store_subtitle_ar: storeSubtitleAr,
         currency_symbol: currencySymbol,
         currency_position: currencyPosition,
+        exchange_rates: exchangeRates,
         whatsapp_number: whatsappNumber,
         phone_number: phoneNumber,
         default_language: defaultLanguage,

@@ -71,7 +71,23 @@ export function validateSlug(slug) {
   return null;
 }
 
+export function normalizeExchangeRates(raw, baseCurrency = '$') {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const baseUpper = String(baseCurrency || '$').trim().toUpperCase();
+  const clean = {};
+  for (const [key, val] of Object.entries(raw)) {
+    const code = String(key || '').trim().slice(0, 16);
+    if (!code || code.toUpperCase() === baseUpper) continue;
+    const num = Number(val);
+    if (Number.isFinite(num) && num > 0) {
+      clean[code] = Math.round(num * 1000000) / 1000000;
+    }
+  }
+  return clean;
+}
+
 export function serializeStore(row) {
+  const currencySymbol = row.currency_symbol || '$';
   return {
     id: row.id,
     slug: row.slug,
@@ -79,8 +95,9 @@ export function serializeStore(row) {
     storeNameAr: row.store_name_ar || 'كتالوج المنتجات',
     storeSubtitle: row.store_subtitle || '',
     storeSubtitleAr: row.store_subtitle_ar || '',
-    currencySymbol: row.currency_symbol || '$',
+    currencySymbol,
     currencyPosition: row.currency_position === 'after' ? 'after' : 'before',
+    exchangeRates: normalizeExchangeRates(row.exchange_rates, currencySymbol),
     whatsappNumber: row.whatsapp_number || '',
     phoneNumber: row.phone_number || '',
     defaultLanguage: row.default_language === 'ar' ? 'ar' : 'en',

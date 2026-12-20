@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
+  ArrowLeftRight,
   CheckCircle2,
   ClipboardList,
   Clock,
@@ -10,6 +11,7 @@ import {
   Eye,
   EyeOff,
   ImageOff,
+  Layers,
   Link2,
   LogOut,
   MessageCircle,
@@ -18,7 +20,6 @@ import {
   Phone,
   Plus,
   RefreshCw,
-  Scale,
   Search,
   Settings,
   ShieldCheck,
@@ -31,9 +32,11 @@ import { useLanguage } from '../context/LanguageContext';
 import { api } from '../lib/api';
 import { buildTelUrl, buildWhatsappUrl, formatPrice } from '../lib/format';
 import {
-  calculateTotalsByCurrency,
+  calculateOrderTotals,
+  formatBoxCapacity,
   formatLineSubtotalText,
   formatOrderQty,
+  hasAnyOrderTotal,
 } from '../lib/order';
 import { LanguageToggle } from '../components/LanguageToggle';
 import { BrandLogoLink } from '../components/BrandLogoLink';
@@ -49,6 +52,7 @@ const DEFAULT_SETTINGS: StoreSettings = {
   storeSubtitleAr: '',
   currencySymbol: '$',
   currencyPosition: 'before',
+  exchangeRates: {},
   whatsappNumber: '',
   phoneNumber: '',
   defaultLanguage: 'en',
@@ -58,6 +62,20 @@ const DEFAULT_SETTINGS: StoreSettings = {
   itemUnitLabel: 'Pcs',
   itemUnitLabelAr: 'حبة',
 };
+
+interface ExchangeRateDraft {
+  id: number;
+  currency: string;
+  rate: string;
+}
+
+function ratesRecordToDrafts(rates?: Record<string, number>): ExchangeRateDraft[] {
+  return Object.entries(rates || {}).map(([currency, rate], idx) => ({
+    id: idx + 1,
+    currency,
+    rate: String(rate),
+  }));
+}
 
 type AdminTab = 'items' | 'orders' | 'settings';
 type VisibilityFilter = 'all' | 'visible' | 'hidden';
@@ -99,6 +117,7 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
 
   // Settings form state
   const [settingsForm, setSettingsForm] = useState<StoreSettings>(DEFAULT_SETTINGS);
+  const [rateDrafts, setRateDrafts] = useState<ExchangeRateDraft[]>([]);
   const [settingsSaving, setSettingsSaving] = useState(false);
 
   // Credentials form state
@@ -135,6 +154,7 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
       setCategories(itemsRes.categories);
       setSettings(settingsRes.settings);
       setSettingsForm(settingsRes.settings);
+      setRateDrafts(ratesRecordToDrafts(settingsRes.settings.exchangeRates));
       setOrders(ordersRes.orders);
     } catch (err) {
       showToast(err instanceof Error ? err.message : t.errorGeneric, 'error');
@@ -297,13 +317,35 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
     }
   };
 
+  const handleAddRateDraft = (presetCurrency = '') => {
+    setRateDrafts((prev) => [
+      ...prev,
+      { id: Date.now() + Math.random(), currency: presetCurrency, rate: '' },
+    ]);
+  };
+
   const handleSaveSettings = async (e: FormEvent) => {
     e.preventDefault();
     setSettingsSaving(true);
     try {
-      const res = await api.updateSettings(settingsForm);
+      const baseUpper = (settingsForm.currencySymbol || '$').trim().toUpperCase();
+      const nextRates: Record<string, number> = {};
+      for (const draft of rateDrafts) {
+        const code = draft.currency.trim();
+        const num = Number(draft.rate.replace(',', '.'));
+        if (!code || code.toUpperCase() === baseUpper) continue;
+        if (Number.isFinite(num) && num > 0) {
+          nextRates[code] = num;
+        }
+      }
+
+      const res = await api.updateSettings({
+        ...settingsForm,
+        exchangeRates: nextRates,
+      });
       setSettings(res.settings);
       setSettingsForm(res.settings);
+      setRateDrafts(ratesRecordToDrafts(res.settings.exchangeRates));
       showToast(t.settingsSavedToast);
     } catch (err) {
       showToast(err instanceof Error ? err.message : t.errorGeneric, 'error');
@@ -721,10 +763,10 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
                                 {item.category}
                               </span>
                             )}
-                            {item.capacity && (
+                            {formatBoxCapacity(item.capacity, settings, lang) && (
                               <span className="inline-flex items-center gap-1 truncate rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-800 ring-1 ring-sky-200/70">
-                                <Scale className="h-2.5 w-2.5 shrink-0" />
-                                <span>{item.capacity}</span>
+                                <Layers className="h-2.5 w-2.5 shrink-0" />
+                                <span>{formatBoxCapacity(item.capacity, settings, lang)}</span>
                               </span>
                             )}
                           </div>
@@ -861,7 +903,7 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
             ) : (
               <div className="space-y-4">
                 {filteredOrders.map((order) => {
-                  const totals = calculateTotalsByCurrency(order.items, settings);
+                  const totalsSummary = calculateOrderTotals(order.items, settings);
                   const phoneHref = order.customerPhone
                     ? buildTelUrl(order.customerPhone)
                     : null;
@@ -905,6 +947,15 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
                                   : t.orderStatusCompleted}
                               </span>
                             </span>
+                            {order.updatedAt &&
+                              Math.abs(
+                                new Date(order.updatedAt).getTime() -
+                                  new Date(order.createdAt).getTime()
+                              ) > 5000 && (
+                                <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-amber-200/80">
+                                  {t.orderEditedBadge}
+                                </span>
+                              )}
                           </div>
 
                           <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-slate-500">
@@ -981,6 +1032,7 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
                             lang
                           );
                           const formattedSub = formatLineSubtotalText(line, settings);
+                          const capText = formatBoxCapacity(line.capacity, settings, lang);
 
                           return (
                             <div
@@ -991,9 +1043,9 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
                                 <span className="font-bold text-slate-900">
                                   {line.name || `#${line.itemId}`}
                                 </span>
-                                {line.capacity && (
-                                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
-                                    {line.capacity}
+                                {capText && (
+                                  <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-800 ring-1 ring-sky-200/70">
+                                    {capText}
                                   </span>
                                 )}
                               </div>
@@ -1016,19 +1068,42 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
                         })}
                       </div>
 
-                      {totals.length > 0 && (
+                      {hasAnyOrderTotal(totalsSummary) && (
                         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
                           <span className="text-xs font-bold uppercase tracking-wide text-slate-500">
                             {t.estimatedTotal}
                           </span>
-                          <div className="flex flex-wrap items-center gap-2">
-                            {totals.map((tot) => (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {totalsSummary.equivalentTotals.map((tot, idx) => (
                               <span
-                                key={tot.currency}
-                                dir="ltr"
-                                className="rounded-xl bg-slate-900 px-3 py-1 text-sm font-extrabold text-white"
+                                key={`eq-${tot.currency}`}
+                                className="inline-flex items-center gap-1.5"
                               >
-                                {tot.formatted}
+                                {idx > 0 && (
+                                  <span className="text-xs font-bold text-slate-400">,</span>
+                                )}
+                                <span
+                                  dir="ltr"
+                                  className="rounded-xl bg-slate-900 px-3 py-1 text-sm font-extrabold text-white"
+                                >
+                                  {tot.formatted}
+                                </span>
+                              </span>
+                            ))}
+                            {totalsSummary.unconvertedTotals.map((tot, idx) => (
+                              <span
+                                key={`unc-${tot.currency}`}
+                                className="inline-flex items-center gap-1.5"
+                              >
+                                {(totalsSummary.equivalentTotals.length > 0 || idx > 0) && (
+                                  <span className="text-xs font-bold text-slate-500">+</span>
+                                )}
+                                <span
+                                  dir="ltr"
+                                  className="rounded-xl bg-emerald-700 px-3 py-1 text-sm font-extrabold text-white"
+                                >
+                                  {tot.formatted}
+                                </span>
                               </span>
                             ))}
                           </div>
@@ -1184,6 +1259,118 @@ export function AdminPage({ onNavigate }: { onNavigate: (path: string) => void }
                       <option value="before">{t.currencyBefore}</option>
                       <option value="after">{t.currencyAfter}</option>
                     </select>
+                  </div>
+
+                  {/* Currency Exchange Rates */}
+                  <div className="sm:col-span-2 space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 text-sm font-bold text-slate-800">
+                          <ArrowLeftRight className="h-4 w-4 shrink-0 text-emerald-600" />
+                          <span>{t.exchangeRatesTitle}</span>
+                        </div>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                          {t.exchangeRatesDesc(settingsForm.currencySymbol || '$')}
+                        </p>
+                      </div>
+                    </div>
+
+                    {rateDrafts.length === 0 ? (
+                      <p className="rounded-xl border border-dashed border-slate-200 bg-white/80 px-3 py-2.5 text-xs text-slate-500">
+                        {t.noExchangeRatesYet}
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {rateDrafts.map((draft) => (
+                          <div
+                            key={draft.id}
+                            dir="ltr"
+                            className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-2 sm:flex-nowrap"
+                          >
+                            <span className="shrink-0 rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-extrabold text-slate-700">
+                              1 {settingsForm.currencySymbol || '$'} =
+                            </span>
+                            <input
+                              type="number"
+                              inputMode="decimal"
+                              step="any"
+                              min="0"
+                              value={draft.rate}
+                              onChange={(e) =>
+                                setRateDrafts((prev) =>
+                                  prev.map((r) =>
+                                    r.id === draft.id ? { ...r, rate: e.target.value } : r
+                                  )
+                                )
+                              }
+                              placeholder={t.exchangeRateValuePlaceholder}
+                              className="min-w-0 flex-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none"
+                            />
+                            <input
+                              type="text"
+                              maxLength={16}
+                              value={draft.currency}
+                              onChange={(e) =>
+                                setRateDrafts((prev) =>
+                                  prev.map((r) =>
+                                    r.id === draft.id
+                                      ? { ...r, currency: e.target.value }
+                                      : r
+                                  )
+                                )
+                              }
+                              placeholder={t.exchangeRateCurrencyPlaceholder}
+                              className="w-24 shrink-0 rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm font-bold text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setRateDrafts((prev) =>
+                                  prev.filter((r) => r.id !== draft.id)
+                                )
+                              }
+                              className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                              aria-label={t.delete}
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleAddRateDraft('')}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:border-emerald-300 hover:text-emerald-700"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>{t.addExchangeRate}</span>
+                      </button>
+
+                      {['LBP', 'ل.ل', 'EUR'].map((code) => {
+                        const baseUpper = (settingsForm.currencySymbol || '$')
+                          .trim()
+                          .toUpperCase();
+                        const alreadyExists =
+                          code.toUpperCase() === baseUpper ||
+                          rateDrafts.some(
+                            (r) => r.currency.trim().toUpperCase() === code.toUpperCase()
+                          );
+                        if (alreadyExists) return null;
+                        return (
+                          <button
+                            key={code}
+                            type="button"
+                            onClick={() => handleAddRateDraft(code)}
+                            className="rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100"
+                          >
+                            {t.quickAddRate(code)}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   <div>

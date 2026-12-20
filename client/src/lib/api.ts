@@ -64,11 +64,34 @@ export const api = {
       items: Array<{ itemId: number; boxQty: number; itemQty: number }>;
     }
   ) =>
-    request<{ order: StoreOrder }>(`/api/catalog/${encodeURIComponent(slug)}/orders`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    }),
+    request<{ order: StoreOrder; editToken: string }>(
+      `/api/catalog/${encodeURIComponent(slug)}/orders`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }
+    ),
+
+  updatePublicOrder: (
+    slug: string,
+    orderId: number,
+    payload: {
+      editToken: string;
+      customerName: string;
+      customerPhone: string;
+      customerNote: string;
+      items: Array<{ itemId: number; boxQty: number; itemQty: number }>;
+    }
+  ) =>
+    request<{ order: StoreOrder }>(
+      `/api/catalog/${encodeURIComponent(slug)}/orders/${orderId}`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }
+    ),
 
   // Unified Auth (Super Admin & Store Owners)
   getMe: () => request<{ authenticated: boolean; admin: AdminUser | null }>('/api/auth/me'),

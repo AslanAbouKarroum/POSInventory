@@ -50,9 +50,14 @@ export function ItemFormModal({
 
   const currencyPresets = useMemo(() => {
     const storeDefault = (settings.currencySymbol || '$').trim();
-    const list = storeDefault ? [storeDefault, ...BASE_CURRENCIES] : [...BASE_CURRENCIES];
+    const rateCurrencies = Object.keys(settings.exchangeRates || {});
+    const list = [
+      ...(storeDefault ? [storeDefault] : []),
+      ...rateCurrencies,
+      ...BASE_CURRENCIES,
+    ];
     return Array.from(new Set(list));
-  }, [settings.currencySymbol]);
+  }, [settings.currencySymbol, settings.exchangeRates]);
 
   useEffect(() => {
     if (!open) return;
@@ -324,7 +329,7 @@ export function ItemFormModal({
               />
             </div>
 
-            {/* Capacity & Category */}
+            {/* Box Capacity & Category */}
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <div>
                 <div className="mb-1 flex items-center justify-between">
@@ -338,13 +343,17 @@ export function ItemFormModal({
                 </div>
                 <input
                   id="item-capacity"
-                  type="text"
+                  type="number"
+                  inputMode="numeric"
+                  min="1"
+                  step="1"
+                  dir="ltr"
                   value={capacity}
                   onChange={(e) => setCapacity(e.target.value)}
                   placeholder={t.fieldCapacityPlaceholder}
-                  maxLength={80}
                   className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                 />
+                <p className="mt-1 text-[11px] text-slate-400">{t.fieldCapacityHint}</p>
               </div>
 
               <div ref={categoryDropdownRef} className="relative">

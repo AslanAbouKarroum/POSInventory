@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS public.stores (
   currency_symbol TEXT NOT NULL DEFAULT '$',
   currency_position TEXT NOT NULL DEFAULT 'before'
     CHECK (currency_position IN ('before', 'after')),
+  exchange_rates JSONB NOT NULL DEFAULT '{}'::jsonb,
   whatsapp_number TEXT NOT NULL DEFAULT '',
   phone_number TEXT NOT NULL DEFAULT '',
   default_language TEXT NOT NULL DEFAULT 'en'
@@ -104,6 +105,7 @@ CREATE TABLE IF NOT EXISTS public.orders (
   customer_note TEXT NOT NULL DEFAULT '',
   items JSONB NOT NULL DEFAULT '[]'::jsonb,
   status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'completed')),
+  edit_token_hash TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

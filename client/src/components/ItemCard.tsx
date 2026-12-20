@@ -1,7 +1,8 @@
-import { Check, Minus, Package, Plus, Scale, Tag } from 'lucide-react';
+import { Check, Layers, Minus, Package, Plus, Tag } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { formatPrice } from '../lib/format';
 import {
+  formatBoxCapacity,
   formatLineSubtotalText,
   formatOrderQty,
   getUnitLabels,
@@ -44,6 +45,7 @@ export function ItemCard({
   const hasImage = Boolean(item.imageUrl);
   const isChecked = Boolean(selection);
   const { boxLabel, itemLabel } = getUnitLabels(settings, lang);
+  const capacityText = formatBoxCapacity(item.capacity, settings, lang);
 
   const formattedSubtotal =
     selection && (selection.boxQty > 0 || selection.itemQty > 0)
@@ -126,10 +128,10 @@ export function ItemCard({
                     {item.name}
                   </h2>
                 )}
-                {item.capacity && (
-                  <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700 ring-1 ring-slate-200/80 sm:text-[11px]">
-                    <Scale className="h-3 w-3 shrink-0 text-slate-500" />
-                    <span className="truncate">{item.capacity}</span>
+                {capacityText && (
+                  <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-800 ring-1 ring-sky-200/80 sm:text-[11px]">
+                    <Layers className="h-3 w-3 shrink-0 text-sky-600" />
+                    <span className="truncate">{capacityText}</span>
                   </span>
                 )}
               </div>

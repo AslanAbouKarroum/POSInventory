@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Edit3,
+  History,
   MessageCircle,
   PackageOpen,
   Phone,
@@ -12,15 +14,27 @@ import {
 import { useLanguage } from '../context/LanguageContext';
 import { ApiError, api } from '../lib/api';
 import { buildTelUrl, buildWhatsappUrl } from '../lib/format';
-import { calculateTotalsByCurrency } from '../lib/order';
+import {
+  calculateOrderTotals,
+  formatOrderTotalsText,
+  hasAnyOrderTotal,
+} from '../lib/order';
+import {
+  loadRecentOrders,
+  removeSavedRecentOrder,
+  saveNewRecentOrder,
+  updateSavedRecentOrder,
+} from '../lib/recentOrders';
 import { LanguageToggle } from '../components/LanguageToggle';
 import { BrandLogoLink } from '../components/BrandLogoLink';
 import { ItemCard } from '../components/ItemCard';
 import { ItemDetailModal } from '../components/ItemDetailModal';
 import { OrderSummaryModal } from '../components/OrderSummaryModal';
+import { RecentOrdersModal } from '../components/RecentOrdersModal';
 import { Toast, type ToastMessage } from '../components/Toast';
 import type {
   CatalogItem,
+  LocalRecentOrder,
   OrderLineItem,
   OrderSelection,
   StoreSettings,
@@ -64,6 +78,11 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
   // Client buy selections: itemId -> { boxQty, itemQty }
   const [selections, setSelections] = useState<Record<number, OrderSelection>>({});
   const [orderModalOpen, setOrderModalOpen] = useState(false);
+  const [recentOrders, setRecentOrders] = useState<LocalRecentOrder[]>(() =>
+    loadRecentOrders(slug)
+  );
+  const [recentModalOpen, setRecentModalOpen] = useState(false);
+  const [editingOrder, setEditingOrder] = useState<LocalRecentOrder | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
   const showToast = useCallback((text: string, type: 'success' | 'error' = 'success') => {
@@ -82,6 +101,8 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
     setSearchQuery('');
     setSelectedCategory('__all__');
     setSelections({});
+    setEditingOrder(null);
+    setRecentOrders(loadRecentOrders(slug));
 
     api
       .getPublicCatalog(slug)
@@ -168,6 +189,50 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
     setSelections({});
   }, []);
 
+  const handleStartEditRecentOrder = useCallback(
+    (order: LocalRecentOrder) => {
+      const nextSelections: Record<number, OrderSelection> = {};
+      for (const line of order.items) {
+        nextSelections[line.itemId] = {
+          boxQty: line.boxQty,
+          itemQty: line.itemQty,
+        };
+      }
+      setSelections(nextSelections);
+      setEditingOrder(order);
+      setRecentModalOpen(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast(t.editingLoadedToast(order.orderId));
+    },
+    [showToast, t]
+  );
+
+  const handleCancelEditOrder = useCallback(() => {
+    setEditingOrder(null);
+  }, []);
+
+  const handleOrderCreated = useCallback(
+    (saved: LocalRecentOrder) => {
+      setRecentOrders(saveNewRecentOrder(slug, saved));
+    },
+    [slug]
+  );
+
+  const handleOrderUpdated = useCallback(
+    (updated: LocalRecentOrder) => {
+      setRecentOrders(updateSavedRecentOrder(slug, updated));
+    },
+    [slug]
+  );
+
+  const handleRemoveRecentOrder = useCallback(
+    (orderId: number) => {
+      setRecentOrders(removeSavedRecentOrder(slug, orderId));
+      setEditingOrder((prev) => (prev?.orderId === orderId ? null : prev));
+    },
+    [slug]
+  );
+
   const orderLines: OrderLineItem[] = useMemo(() => {
     const out: OrderLineItem[] = [];
     for (const item of items) {
@@ -190,7 +255,7 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
   }, [items, selections, settings.currencySymbol]);
 
   const floatingTotals = useMemo(
-    () => calculateTotalsByCurrency(orderLines, settings),
+    () => calculateOrderTotals(orderLines, settings),
     [orderLines, settings]
   );
 
@@ -346,8 +411,21 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
                 )}
               </div>
 
-              <div className="text-[11px] font-semibold text-slate-500 sm:text-xs">
-                {t.itemsCount(filteredItems.length)}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-[11px] font-semibold text-slate-500 sm:text-xs">
+                  {t.itemsCount(filteredItems.length)}
+                </div>
+
+                {ordersEnabled && recentOrders.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setRecentModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-bold text-slate-700 shadow-2xs transition hover:border-emerald-300 hover:text-emerald-800 sm:text-xs"
+                  >
+                    <History className="h-3.5 w-3.5 text-emerald-600" />
+                    <span>{t.recentOrdersBtn(recentOrders.length)}</span>
+                  </button>
+                )}
               </div>
             </div>
 
@@ -380,6 +458,39 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {/* Active Edit-Order Mode Banner */}
+        {ordersEnabled && editingOrder && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 shadow-2xs">
+            <div className="flex min-w-0 items-center gap-2">
+              <Edit3 className="h-4 w-4 shrink-0 text-amber-700" />
+              <span className="font-bold">
+                {t.editingOrderBanner(editingOrder.orderId)}
+              </span>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {orderLines.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setOrderModalOpen(true)}
+                  className="rounded-lg bg-amber-600 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-amber-700"
+                >
+                  {t.reviewChangesBtn}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  handleCancelEditOrder();
+                  handleClearSelections();
+                }}
+                className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-amber-900 transition hover:bg-amber-100"
+              >
+                {t.cancelEditOrder}
+              </button>
+            </div>
           </div>
         )}
 
@@ -476,12 +587,12 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
                 <div className="truncate text-xs font-extrabold sm:text-sm">
                   {t.selectedItemsCount(orderLines.length)}
                 </div>
-                {floatingTotals.length > 0 && (
+                {hasAnyOrderTotal(floatingTotals) && (
                   <div
                     dir="ltr"
                     className="truncate text-start text-[11px] font-semibold text-emerald-300 sm:text-xs"
                   >
-                    {floatingTotals.map((x) => x.formatted).join(' + ')}
+                    {formatOrderTotalsText(floatingTotals)}
                   </div>
                 )}
               </div>
@@ -492,7 +603,7 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
               onClick={() => setOrderModalOpen(true)}
               className="shrink-0 whitespace-nowrap rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-extrabold text-slate-950 shadow-sm transition hover:bg-emerald-400 active:scale-[0.98] sm:px-4 sm:py-2.5"
             >
-              {t.reviewOrder}
+              {editingOrder ? t.reviewChangesBtn : t.reviewOrder}
             </button>
           </div>
         </div>
@@ -532,11 +643,25 @@ export function PublicCatalog({ slug, onNavigateHome }: PublicCatalogProps) {
         storeDisplayName={displayStoreName}
         settings={settings}
         lines={orderLines}
+        editingOrder={editingOrder}
         onChangeQty={handleChangeQty}
         onRemoveItem={handleRemoveSelection}
         onClearAll={handleClearSelections}
+        onCancelEdit={handleCancelEditOrder}
+        onOrderCreated={handleOrderCreated}
+        onOrderUpdated={handleOrderUpdated}
         onCopied={() => showToast(t.orderCopiedToast)}
         onClose={() => setOrderModalOpen(false)}
+      />
+
+      <RecentOrdersModal
+        open={recentModalOpen}
+        storeDisplayName={displayStoreName}
+        settings={settings}
+        orders={recentOrders}
+        onEditOrder={handleStartEditRecentOrder}
+        onRemoveOrder={handleRemoveRecentOrder}
+        onClose={() => setRecentModalOpen(false)}
       />
 
       <Toast toast={toast} onClose={() => setToast(null)} />

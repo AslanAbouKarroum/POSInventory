@@ -10,6 +10,7 @@ export interface StoreSettings {
   storeSubtitleAr: string;
   currencySymbol: string;
   currencyPosition: 'before' | 'after';
+  exchangeRates?: Record<string, number>;
   whatsappNumber: string;
   phoneNumber: string;
   defaultLanguage: Language;
@@ -107,4 +108,15 @@ export interface StoreOrder {
   status: 'new' | 'completed';
   createdAt: string;
   updatedAt?: string;
+}
+
+export interface LocalRecentOrder {
+  orderId: number;
+  editToken: string;
+  customerName: string;
+  customerPhone: string;
+  customerNote: string;
+  items: OrderLineItem[];
+  createdAt: string;
+  updatedAt: string;
 }
