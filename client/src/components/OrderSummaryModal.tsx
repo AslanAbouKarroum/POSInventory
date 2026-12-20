@@ -500,7 +500,7 @@ export function OrderSummaryModal({
                     {totalsSummary.equivalentTotals.map((tot, idx) => (
                       <span key={`eq-${tot.currency}`} className="inline-flex items-center gap-1.5">
                         {idx > 0 && (
-                          <span className="text-xs font-bold text-slate-400">,</span>
+                          <span className="text-xs font-bold text-slate-400">/</span>
                         )}
                         <span
                           dir="ltr"

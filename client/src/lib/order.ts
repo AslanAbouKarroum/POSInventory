@@ -204,7 +204,7 @@ export function hasAnyOrderTotal(summary: OrderTotalsSummary): boolean {
  * - Any extra unconverted currencies appended with " + "
  */
 export function formatOrderTotalsText(summary: OrderTotalsSummary): string {
-  const eqPart = summary.equivalentTotals.map((t) => t.formatted).join(' , ');
+  const eqPart = summary.equivalentTotals.map((t) => t.formatted).join(' / ');
   const uncPart = summary.unconvertedTotals.map((t) => t.formatted).join(' + ');
   if (eqPart && uncPart) return `${eqPart} + ${uncPart}`;
   return eqPart || uncPart;
